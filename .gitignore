@@ -1,0 +1,17 @@
+node_modules/
+.next/
+dist/
+build/
+
+.env
+.env.local
+.env.*.local
+
+uploads/*
+!uploads/.gitkeep
+
+coverage/
+.DS_Store
+ai-services/.venv/
+ai-services/__pycache__/
+*.py[cod]

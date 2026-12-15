@@ -1,0 +1,4 @@
+project-includes = ["app"]
+project-excludes = ["**/.venv/**", "**/__pycache__/**"]
+search-path = ["."]
+python-interpreter-path = ".venv/Scripts/python.exe"

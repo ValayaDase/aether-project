@@ -1,0 +1,56 @@
+import "dotenv/config";
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import { env } from "./config/env.js";
+import connectDB from "./config/database.js";
+import neo4jDriver from "./config/neo4j.js";
+import healthRoutes from "./routes/health.routes.js";
+import authRoutes from "./routes/auth.routes.js";
+import projectRoutes from "./routes/project.routes.js";
+import documentRoutes from "./routes/document.routes.js";
+import { errorHandler } from "./middleware/error.middleware.js";
+
+const app = express();
+
+app.use(helmet());
+app.use(cors({ origin: env.FRONTEND_URL }));
+app.use(express.json({ limit: "1mb" }));
+
+app.use("/api/health", healthRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/api/projects", projectRoutes);
+app.use("/api/projects", documentRoutes);
+
+app.use((_req, res) => {
+  res.status(404).json({ success: false, message: "Route not found" });
+});
+app.use(errorHandler);
+
+async function startServer() {
+  await connectDB();
+  try {
+    await neo4jDriver.verifyConnectivity();
+    console.log("Neo4j connected");
+  } catch {
+    console.error("Neo4j is not reachable. The API will start, but Neo4j features will be unavailable.");
+  }
+
+  const server = app.listen(env.PORT, () => {
+    console.log(`Aether API is running at http://localhost:${env.PORT}`);
+  });
+
+  const closeServer = () => {
+    server.close(() => {
+      void neo4jDriver.close().finally(() => process.exit(0));
+    });
+  };
+  process.once("SIGINT", closeServer);
+  process.once("SIGTERM", closeServer);
+}
+
+startServer().catch(async (error: unknown) => {
+  console.error("Backend startup failed. Check database credentials and connectivity.", error);
+  await neo4jDriver.close().catch(() => undefined);
+  process.exitCode = 1;
+});
