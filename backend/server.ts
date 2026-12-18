@@ -10,6 +10,10 @@ import authRoutes from "./routes/auth.routes.js";
 import projectRoutes from "./routes/project.routes.js";
 import documentRoutes from "./routes/document.routes.js";
 import { errorHandler } from "./middleware/error.middleware.js";
+import documentChunkRoutes from "./routes/documentChunk.routes.js";
+import { prepareDocumentChunkStorage } from "./services/documentChunk.service.js";
+import requirementRoutes from "./routes/requirement.routes.js";
+import ragRoutes from "./routes/rag.routes.js";
 
 const app = express();
 
@@ -21,6 +25,9 @@ app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/projects", projectRoutes);
 app.use("/api/projects", documentRoutes);
+app.use("/api/projects", requirementRoutes);
+app.use("/api/projects", ragRoutes);
+app.use("/api/document-chunks", documentChunkRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({ success: false, message: "Route not found" });
@@ -29,6 +36,7 @@ app.use(errorHandler);
 
 async function startServer() {
   await connectDB();
+  await prepareDocumentChunkStorage();
   try {
     await neo4jDriver.verifyConnectivity();
     console.log("Neo4j connected");

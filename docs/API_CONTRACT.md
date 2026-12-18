@@ -41,6 +41,33 @@ All document routes require a bearer token and project membership.
 - `POST /projects/:projectId/documents` — multipart form field `file`; PDF, DOCX, TXT, or Markdown; maximum 10 MB
 - `GET /projects/:projectId/documents` — metadata list
 - `GET /projects/:projectId/documents/:documentId` — metadata and extracted text
+- `POST /projects/:projectId/documents/:documentId/index` — parse, chunk, embed, and safely replace the document's searchable generation
 - `DELETE /projects/:projectId/documents/:documentId`
 
-Files use local disk storage in development. Upload extracts plain text only. There is no chunking, embedding, indexing, retrieval, or AI answer endpoint in this phase.
+Files use local disk storage in development. Upload extracts plain text and retains the original file for AI processing.
+
+## Requirement extraction
+
+All routes require a bearer token and project membership.
+
+- `POST /projects/:projectId/requirements/extract` — JSON `{ "documentIds": ["..."] }`; select 1 to 10 documents in that project. Results are saved as `pending_review`.
+- `GET /projects/:projectId/requirements` — list requirements; optional `status` and `documentId` filters.
+- `GET /projects/:projectId/requirements/:requirementId` — read one requirement in the project.
+- `PATCH /projects/:projectId/requirements/:requirementId` — human review with `{ "status": "accepted" | "rejected" }`.
+
+Results include classification, priority, source/page/section, supporting text, confidence, quality analysis, suggestions, and issues. Assumptions, constraints, business rules, and informational statements are stored separately on the extraction record. Clients call through Node; FastAPI requires the shared `AI_INTERNAL_API_KEY`.
+
+## Existing RAG chunk API
+
+- `POST /document-chunks/store` — store or safely replace a document's chunk generation.
+- `POST /document-chunks/search` — search active chunks for an authorized project.
+
+Atlas index `document_chunks_vector_index` must include `generation` as a filter field for active-generation filtering.
+
+## RAG question answering
+
+All RAG routes require a bearer token and project membership.
+
+- `POST /projects/:projectId/rag/ask` — JSON `{ "question": "..." }`; searches active indexed document chunks and returns a grounded answer with source snippets, document IDs, chunk numbers, and similarity scores.
+
+FastAPI receives requests from the Node backend using the private service key. It forwards the user's bearer token to Node's protected chunk search, which checks project membership again.

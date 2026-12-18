@@ -3,6 +3,7 @@ import type { Request, Response } from "express";
 import {
   addProjectMember,
   changeMemberRole,
+  completeProjectSetup,
   createProject,
   deleteProject,
   getProjectById,
@@ -25,10 +26,23 @@ function param(req: Request, name: string) {
 }
 
 export async function create(req: Request, res: Response) {
-  const body = z.object({ name: z.string().trim().min(1).max(100), description: z.string().trim().max(1000).optional() }).safeParse(req.body);
+  const body = z.object({
+    name: z.string().trim().min(1).max(100),
+    description: z.string().trim().max(1000).optional(),
+    status: z.enum(["draft", "active"]).optional()
+  }).safeParse(req.body);
   if (!body.success) throw new HttpError(400, body.error.issues[0]?.message ?? "Invalid project details");
-  const data = await createProject(currentUserId(req), body.data.name, body.data.description);
+  const data = await createProject(currentUserId(req), body.data.name, body.data.description, body.data.status);
   res.status(201).json({ success: true, data });
+}
+
+export async function finishSetup(req: Request, res: Response) {
+  const body = z.object({
+    clarifications: z.array(z.object({ question: z.string().trim().min(1).max(500), answer: z.string().trim().max(2000) })).max(10)
+  }).safeParse(req.body);
+  if (!body.success) throw new HttpError(400, "Check your clarification answers and try again");
+  const project = await completeProjectSetup(param(req, "projectId"), currentUserId(req), body.data.clarifications);
+  res.json({ success: true, data: project });
 }
 
 export async function getAll(req: Request, res: Response) {

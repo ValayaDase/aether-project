@@ -5,7 +5,8 @@ export interface IProject extends Document {
   name: string;
   description?: string;
   ownerId: mongoose.Types.ObjectId;
-  status: "active" | "archived";
+  status: "draft" | "active" | "archived";
+  clarifications: Array<{ question: string; answer: string }>;
 }
 
 const projectSchema = new Schema<IProject>(
@@ -29,8 +30,12 @@ const projectSchema = new Schema<IProject>(
 
     status: {
       type: String,
-      enum: ["active", "archived"],
+      enum: ["draft", "active", "archived"],
       default: "active"
+    },
+    clarifications: {
+      type: [{ question: { type: String, required: true }, answer: { type: String, default: "" } }],
+      default: []
     }
   },
   {

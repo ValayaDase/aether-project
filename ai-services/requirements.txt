@@ -1,3 +1,16 @@
 fastapi
 uvicorn[standard]
 python-dotenv
+# Document parsing
+pypdf
+python-docx
+python-multipart
+
+# Chunking
+tiktoken
+
+sentence-transformers
+scikit-learn
+
+google-genai
+httpx

@@ -1,6 +1,6 @@
 # Aether -- Project Overview
 
-> This document describes the long-term product direction. It is not a list of features already implemented. Phase 1 currently provides authentication, projects, document storage, and service foundations; AI/RAG work belongs in `ai-services/` and remains future work.
+> This document describes the long-term product direction. Phase 1 currently provides authentication, projects, document storage, an end-to-end RAG flow (after Atlas index setup), and a separate requirement extraction flow.
 
 ## 1. Project Identity
 

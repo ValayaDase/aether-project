@@ -10,6 +10,7 @@ const documentSchema = new Schema(
     mimeType: { type: String, required: true },
     fileSize: { type: Number, required: true },
     extractedText: { type: String, default: "" },
+    activeChunkGeneration: { type: String, default: null },
     sourceMetadata: {
       extension: { type: String, required: true },
       charactersExtracted: { type: Number, default: 0 },

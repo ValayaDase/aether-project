@@ -1,69 +1,64 @@
 # Aether
 
-Aether is split into three parts:
+Aether is split into three services:
 
-- `frontend/` — Next.js and React UI in JavaScript.
-- `backend/` — Express API in TypeScript for authentication, access control, projects, and documents.
-- `ai-services/` — Python/FastAPI service for future AI features. RAG, embeddings, retrieval, and agents are not implemented yet.
+- `frontend/` — Next.js and React UI written in JavaScript.
+- `backend/` — Express API written in TypeScript for authentication, project access, document CRUD, and persistence.
+- `ai-services/` — Python/FastAPI for Gemini-based requirement extraction and the existing RAG helper modules.
+
+## Current Phase 1 status
+
+The foundation includes account registration/login, JWT protected routes, project membership, document upload and text parsing, chunk and embedding helpers, MongoDB vector search storage, requirement extraction with source evidence, and a simple project UI.
+
+The RAG path now includes document indexing, safe chunk-generation replacement, project-scoped vector retrieval, a grounded answer endpoint, and a simple question interface. Requirement extraction remains a separate flow. Atlas must have the vector index below before vector retrieval can run.
 
 ## Requirements
 
 - Node.js 20.9 or newer
-- MongoDB Atlas credentials
-- Neo4j AuraDB credentials (the server starts if Neo4j is unavailable, but its health endpoint will report an error)
-- Python 3.10 or newer for the FastAPI service
+- MongoDB connection string
+- Python 3.10 or newer
+- Gemini API key to run AI extraction
+- Neo4j settings are required by current backend environment validation; Neo4j features remain optional after startup
 
-## 1. Start the backend
+## Run locally
 
-In a terminal:
+### Backend
 
 ```powershell
 cd backend
 npm install
-if (!(Test-Path .env)) { Copy-Item .env.example .env }
-```
-
-Fill in `MONGODB_URI`, `JWT_SECRET`, and the Neo4j settings in `backend/.env`. Keep the file private; it is ignored by Git. Use a random JWT secret with at least 32 characters.
-
-If an existing Neo4j password was exposed, rotate it in Aura before saving its replacement in `.env`.
-
-```powershell
+Copy-Item .env.example .env # edit with real values; keep it private
 npm run dev
 ```
 
-The API runs at `http://localhost:5000`. Start MongoDB locally or use MongoDB Atlas. Neo4j is checked at startup but is optional for the current CRUD features.
+Set `MONGODB_URI`, a random `JWT_SECRET` (at least 32 characters), and Neo4j settings in `backend/.env`. Set `AI_INTERNAL_API_KEY` to the same random value used by `ai-services/.env`.
 
-## 2. Start the frontend
-
-In a second terminal:
-
-```powershell
-cd frontend
-npm install
-if (!(Test-Path .env.local)) { Copy-Item .env.example .env.local }
-npm run dev
-```
-
-Open `http://localhost:3000`, register a user, and create a project. The dashboard and API use a bearer token stored in browser local storage for this basic development UI.
-
-## 3. Start the AI service
-
-Install Python first if it is not already available. Then:
+### AI service
 
 ```powershell
 cd ai-services
 py -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-Copy-Item .env.example .env
+Copy-Item .env.example .env # edit with real values; keep it private
 python -m app.main
 ```
 
-The service currently exposes `GET /health` and `POST /echo` as connection checks. The backend checks it through `GET /api/health/ai-service`.
+Set `GEMINI_API_KEY` and the shared `AI_INTERNAL_API_KEY` in `ai-services/.env`.
 
-## Documents
+### Frontend
 
-Upload documents through `POST /api/projects/:projectId/documents` using multipart field `file`. PDF, DOCX, TXT, and Markdown are supported up to 10 MB. Files are kept in `backend/uploads/documents/`; metadata and extracted text are stored in MongoDB. This is local development storage, not a deployment storage service.
+```powershell
+cd frontend
+npm install
+Copy-Item .env.example .env.local
+npm run dev
+```
 
-See `docs/API_CONTRACT.md` for the Phase 1 API routes.
-See `docs/FILE_GUIDE.md` for a plain-language guide to the source files.
+Open `http://localhost:3000`, create an account and a project, upload documents (indexing starts after upload), ask questions over indexed documents, and review extracted requirements. The UI uses the Node API; it never connects directly to a database or the AI service.
+
+## Atlas vector index
+
+Set the Atlas URI in `backend/.env`, then run `cd backend; npm run setup:vector-index`. This creates or updates `document_chunks_vector_index` on the `documentchunks` collection, waits until Atlas reports it ready, and uses the definition in [docs/document_chunks.vector-index.json](docs/document_chunks.vector-index.json). That definition declares the 384-dimensional `embedding` vector and `projectId` and `generation` filter fields. MongoDB requires those filter fields in the index for the current query ([driver index docs](https://www.mongodb.com/docs/drivers/node/current/indexes/), [Vector Search query docs](https://www.mongodb.com/docs/vector-search/query/aggregation-stages/vector-search-stage/)).
+
+See [the API contract](docs/API_CONTRACT.md), [implementation status](docs/IMPLEMENTATION_PLAN.md), and [file guide](docs/FILE_GUIDE.md).

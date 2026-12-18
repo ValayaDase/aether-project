@@ -2,9 +2,9 @@
 
 ## Frontend: `frontend/`
 
-- Next.js and React
+- Next.js App Router and React
 - JavaScript
-- Tailwind CSS
+- CSS theme and Tailwind tooling
 - `fetch` for API requests
 
 The frontend owns screens and forms. It calls the Node API and does not connect directly to either database.
@@ -23,9 +23,12 @@ This service owns registration, login, projects, project membership, document me
 ## AI services: `ai-services/`
 
 - Python and FastAPI
-- Node calls the AI service over HTTP with a timeout.
+- Gemini client configuration shared by AI features
+- Existing RAG helper modules for chunking, embedding, vector retrieval, and answer generation
+- Separate structured requirement extraction with source checks and quality analysis
+- Node calls protected AI endpoints over HTTP with timeouts.
 
-This folder is the home for future AI work such as RAG and agents. The current service contains only health and connection-check endpoints. RAG, embeddings, retrieval, and agents are not implemented in Phase 1.
+The AI service does not read application databases; project authorization and persistence remain in Node. Document indexing and RAG questions go through Node, then FastAPI runs the shared parsing/chunking/embedding and Gemini flow. Requirement extraction is a separate flow.
 
 ## Local document storage
 

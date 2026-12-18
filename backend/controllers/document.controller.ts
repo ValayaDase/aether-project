@@ -6,6 +6,10 @@ import DocumentModel from "../models/Document.js";
 import { documentUploadDirectory } from "../middleware/upload.middleware.js";
 import { extractDocumentText } from "../services/document-parser.service.js";
 import { HttpError } from "../utils/http-error.js";
+import { indexProjectDocument } from "../services/documentChunk.service.js";
+import DocumentChunkModel from "../models/DocumentChunk.js";
+import RequirementModel from "../models/Requirement.js";
+import RequirementExtractionModel from "../models/RequirementExtraction.js";
 
 function param(req: Request, name: string) {
   const value = req.params[name];
@@ -74,7 +78,43 @@ export async function deleteDocument(req: Request, res: Response) {
   const document = await DocumentModel.findOne({ _id: documentId, projectId: param(req, "projectId") });
   if (!document) throw new HttpError(404, "Document not found");
 
+  const affectedExtractions = await RequirementExtractionModel.find({ documentIds: document._id });
+  const removedRequirements = await RequirementModel.find({ documentId: document._id }).select("extractionId requirementId").lean();
+  const removedRequirementIds = new Set(removedRequirements.map((requirement) => requirement.requirementId));
+  await RequirementModel.deleteMany({ documentId: document._id });
+  await DocumentChunkModel.deleteMany({ documentId: document._id });
+  for (const extraction of affectedExtractions) {
+    const sourceNames = extraction.documentIds.map((id, index) => ({ id: String(id), name: extraction.documentNames[index] }));
+    const remainingSources = sourceNames.filter((source) => source.id !== String(document._id));
+    if (!remainingSources.length) {
+      await RequirementModel.deleteMany({ extractionId: extraction.extractionId });
+      await extraction.deleteOne();
+      continue;
+    }
+    extraction.documentIds = remainingSources.map((source) => new mongoose.Types.ObjectId(source.id)) as typeof extraction.documentIds;
+    extraction.documentNames = remainingSources.map((source) => source.name).filter((name): name is string => Boolean(name));
+    extraction.otherStatements = extraction.otherStatements.filter(
+      (statement) => statement?.source?.documentId !== String(document._id)
+    );
+    extraction.requirementCount = await RequirementModel.countDocuments({ extractionId: extraction.extractionId });
+    await extraction.save();
+  }
+  const survivingRequirements = await RequirementModel.find({
+    extractionId: { $in: removedRequirements.map((requirement) => requirement.extractionId) }
+  });
+  for (const requirement of survivingRequirements) {
+    requirement.issues = requirement.issues.filter(
+      (issue) => !issue?.relatedRequirementIds?.some((id: string) => removedRequirementIds.has(id))
+    );
+    await requirement.save();
+  }
   await fs.unlink(path.join(documentUploadDirectory, document.storageName)).catch(() => undefined);
   await document.deleteOne();
   res.json({ success: true, message: "Document deleted" });
+}
+
+export async function indexDocument(req: Request, res: Response) {
+  if (!req.userId) throw new HttpError(401, "Sign in to continue");
+  const result = await indexProjectDocument(param(req, "projectId"), param(req, "documentId"), req.userId);
+  res.json({ success: true, data: result });
 }

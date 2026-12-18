@@ -1,29 +1,25 @@
-# Aether implementation plan
+# Phase 1 implementation status
 
-## Phase 1: foundation
+## Implemented in the codebase
 
-The folders have separate jobs:
+- **Frontend foundation:** Next.js App Router pages are JavaScript (`.js`), with registration, login, project creation/listing, document upload, and requirements review screens.
+- **Backend foundation:** Express and TypeScript; Zod validation; password hashing; JWT authentication; project membership authorization; MongoDB persistence; document CRUD and upload parsing.
+- **Document parsing:** PDF, DOCX, TXT, and Markdown parser paths exist in both the upload preview flow and AI service parser.
+- **Chunk/embedding helpers:** Python token chunker and multilingual E5 embedding generation are implemented.
+- **Vector storage/search code:** Node stores chunks with per-document generations and supports MongoDB Atlas vector search over active generations.
+- **RAG path:** Upload triggers FastAPI parsing/chunking/embedding, Node atomically stores a new generation, and authorized project questions retrieve active chunks and return Gemini answers with source passages.
+- **Requirements extraction:** Separate Gemini extraction, classification, quality assessment, source quote checks, project-scoped persistence, and `pending_review` UI/API.
+- **Basic visual UI:** Shared dark teal, muted green, and lime palette, responsive layouts, small SVG icons, and reduced-motion-friendly transitions.
 
-1. `backend/`: Express configuration, MongoDB and Neo4j connections, authentication, access checks, project CRUD, and document management.
-2. `frontend/`: a small JavaScript UI to try registration, login, project creation, and project listing.
-3. `ai-services/`: a Python/FastAPI service boundary for future AI work. It currently exposes only health and connection-check endpoints.
+## External setup and runtime verification still needed
 
-### Implemented
+1. Run `cd backend; npm run setup:vector-index` using an Atlas account that can create vector indexes. The script creates or updates `document_chunks_vector_index` on `documentchunks` and waits until it is queryable. Its definition is also checked into [the index JSON](document_chunks.vector-index.json).
+2. Run the services against live MongoDB/Atlas and make a real Gemini question call. Compilation and import checks do not prove external service credentials, network access, model downloads, and Atlas index readiness.
 
-- Backend configuration, CORS, Helmet, health checks, and centralized errors.
-- User registration and login with password hashes and signed JWT bearer tokens.
-- Current-user endpoint and client-side logout for stateless tokens.
-- Project CRUD, project membership, role checks, and project-scoped access.
-- PDF, DOCX, TXT, and Markdown upload, basic text extraction, metadata, list, details, and delete.
-- Next.js JavaScript pages for login, registration, and a protected dashboard.
-- FastAPI starter and a timed Node-to-Python health request.
+## Environment and operational notes
 
-### Still needed on this machine
-
-- Install a Python interpreter, create `ai-services/.venv`, and install `requirements.txt`.
-- Rotate the Neo4j password because the previous value was exposed, then update the ignored `backend/.env` file.
-- Resolve the local TLS certificate trust issue for the Neo4j Aura connection.
-
-## Future AI work
-
-Implement RAG, embeddings, vector search, intent extraction, and agents inside `ai-services/` when that phase begins. Keep MongoDB/Neo4j access and application authorization in the Node backend. The current project contains no RAG implementation.
+- `ai-services/requirements.txt` includes `pypdf` (the parser's actual import) and `python-multipart` (FastAPI file uploads).
+- Set the same private `AI_INTERNAL_API_KEY` in `backend/.env` and `ai-services/.env`. The Node client forwards this key only server-to-server.
+- Set `GEMINI_API_KEY` in `ai-services/.env` before requirement extraction.
+- The multilingual E5 model loads on first indexing or query; the machine needs access to its model files (or a pre-cached copy).
+- The backend TypeScript and frontend JavaScript must stay separate; no frontend TypeScript was introduced.

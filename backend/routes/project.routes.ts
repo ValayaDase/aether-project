@@ -5,6 +5,7 @@ import { protect } from "../middleware/auth.middleware.js";
 
 import {
   create,
+  finishSetup,
   getAll,
   getOne,
   update,
@@ -23,6 +24,7 @@ router.use(protect);
 
 router.post("/", asyncHandler(create));
 router.get("/", asyncHandler(getAll));
+router.post("/:projectId/complete-setup", asyncHandler(finishSetup));
 router.get("/:projectId/members", asyncHandler(members));
 router.post("/:projectId/members", asyncHandler(addMember));
 router.patch("/:projectId/members/:memberId", asyncHandler(updateMember));

@@ -7,6 +7,9 @@ import { HttpError } from "../utils/http-error.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { documentUploadDirectory } from "../middleware/upload.middleware.js";
+import DocumentChunk from "../models/DocumentChunk.js";
+import Requirement from "../models/Requirement.js";
+import RequirementExtraction from "../models/RequirementExtraction.js";
 
 function checkId(id: string) {
   if (!mongoose.isValidObjectId(id)) throw new HttpError(400, "Invalid project ID");
@@ -19,10 +22,11 @@ async function requireMembership(projectId: string, userId: string) {
   return membership;
 }
 
-export async function createProject(userId: string, name: string, description?: string) {
+export async function createProject(userId: string, name: string, description?: string, status: "draft" | "active" = "active") {
   const project = new Project({
     name,
     ...(description !== undefined ? { description } : {}),
+    status,
     ownerId: new mongoose.Types.ObjectId(userId)
   });
   await project.save();
@@ -33,6 +37,22 @@ export async function createProject(userId: string, name: string, description?: 
     throw error;
   }
   return { project, role: "owner" };
+}
+
+export async function completeProjectSetup(
+  projectId: string,
+  userId: string,
+  clarifications: Array<{ question: string; answer: string }>
+) {
+  const membership = await requireMembership(projectId, userId);
+  if (membership.role !== "owner") throw new HttpError(403, "Only the project owner can finish setup");
+  const project = await Project.findOneAndUpdate(
+    { _id: projectId, status: "draft" },
+    { $set: { status: "active", clarifications } },
+    { returnDocument: "after", runValidators: true }
+  );
+  if (!project) throw new HttpError(404, "Draft project not found");
+  return project;
 }
 
 export async function getUserProjects(userId: string) {
@@ -71,6 +91,9 @@ export async function deleteProject(projectId: string, userId: string) {
     fs.unlink(path.join(documentUploadDirectory, path.basename(document.storageName))).catch(() => undefined)
   ));
   await DocumentModel.deleteMany({ projectId });
+  await DocumentChunk.deleteMany({ projectId });
+  await Requirement.deleteMany({ projectId });
+  await RequirementExtraction.deleteMany({ projectId });
   await ProjectMember.deleteMany({ projectId });
   await Project.findByIdAndDelete(projectId);
 }

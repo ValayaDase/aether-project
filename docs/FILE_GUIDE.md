@@ -11,13 +11,19 @@ This guide explains the main files in the current foundation in plain language.
 - `models/User.ts` — describes the user record stored in MongoDB.
 - `models/Project.ts` — describes a project and its owner.
 - `models/ProjectMember.ts` — stores which users belong to each project and their roles.
-- `models/Document.ts` — stores uploaded document details and extracted text.
+- `models/Document.ts` — stores uploaded document details, extracted text, and the active chunk generation.
+- `models/DocumentChunk.ts` — stores document chunks and embeddings with per-generation unique chunk indexes.
+- `models/Requirement.ts` and `models/RequirementExtraction.ts` — store reviewable requirements and extraction run details.
 - `services/auth.service.ts` — hashes passwords, checks login details, and creates JWTs.
 - `services/project.service.ts` — creates projects and applies project membership and role rules.
 - `services/document-parser.service.ts` — extracts plain text from PDF, DOCX, TXT, and Markdown files.
-- `services/ai-service.client.ts` — calls the FastAPI health endpoint with a timeout.
-- `controllers/` — reads API request data, calls services, and sends responses for auth, projects, and documents.
-- `routes/` — connects URL paths to controllers and protects routes.
+- `services/ai-service.client.ts` — calls FastAPI health, indexing, requirement extraction, and RAG answer endpoints with timeouts.
+- `services/documentChunk.service.ts` — requests embeddings, stages chunk replacements, switches active generations, removes replaced chunks, and searches active project chunks.
+- `scripts/setup-vector-index.ts` — creates or updates the Atlas vector index and waits until it is ready.
+- `services/rag.service.ts` — sends project questions to FastAPI while retaining Node-side authentication.
+- `services/requirement.service.ts` — forwards selected project documents to FastAPI and saves extraction results.
+- `controllers/` — handles auth, project, document, chunk, and requirement requests.
+- `routes/` — connects URL paths to controllers and protects routes, including requirements routes.
 - `middleware/auth.middleware.ts` — checks a bearer JWT and identifies the signed-in user.
 - `middleware/upload.middleware.ts` — checks document format and size, then saves the file locally.
 - `middleware/error.middleware.ts` — turns request and server errors into consistent JSON responses.
@@ -45,14 +51,20 @@ Frontend source is JavaScript. The TypeScript starter files and unused graph, HT
 
 ## AI service (`ai-services/`)
 
-- `app/main.py` — creates the FastAPI app, reads its name and port from environment settings, and defines health and echo endpoints.
-- `app/schemas.py` — validates the example request and response bodies.
+- `app/main.py` — creates the FastAPI app and defines health, echo, document chunking, RAG question answering, and requirement extraction endpoints.
+- `app/schemas.py` — validates echo and structured requirement extraction/classification/quality data.
+- `app/gemini_client.py` — creates one shared Gemini client from `GEMINI_API_KEY`.
+- `app/requirement_extraction.py` — reuses parser output, cleaner, and chunker for extraction, classification, quality review, and evidence validation.
+- `app/embeddings/embedding_service.py` — lazily loads multilingual E5 and produces query/passage vectors with the correct task prefix.
+- `app/retrieval/vector_search.py` — makes query vectors and calls the Node project-authorized active-chunk search API.
+- `app/rag/rag_service.py` and `app/rag/prompt.py` — retrieve project evidence, create a grounded Gemini response, and return cited source chunks.
 - `app/__init__.py` — marks `app` as a Python package.
 - `requirements.txt` — lists the Python packages to install in the virtual environment.
 - `.env.example` — shows the small set of AI service settings.
-- `README.md` — explains how to create the virtual environment and start the service.
+- `pyrefly.toml` — tells Pyrefly to inspect Python packages from `.venv`.
+- `.venv/` — local Python environment containing FastAPI, Pydantic, and related installed packages; this folder is generated and should not be committed.
 
-No RAG, embeddings, retrieval, intent extraction, or agents are present yet. Those features belong in this folder when you implement them later.
+The RAG question-answering path and requirement extraction path are separate. MongoDB access and project authorization remain in the Node backend.
 
 ## Project documentation (`docs/`)
 

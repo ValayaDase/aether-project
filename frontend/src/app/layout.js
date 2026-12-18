@@ -2,7 +2,7 @@ import "./globals.css";
 
 export const metadata = {
   title: "Aether",
-  description: "A simple project workspace"
+  description: "A clear workspace for project documents and requirements."
 };
 
 export default function RootLayout({ children }) {

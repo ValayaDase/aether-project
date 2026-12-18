@@ -16,7 +16,7 @@ export async function apiRequest(path, options = {}) {
   const token = typeof window === "undefined" ? null : getToken();
   const headers = new Headers(options.headers || {});
 
-  if (options.body && !headers.has("Content-Type")) {
+  if (options.body && !(options.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
   if (token) headers.set("Authorization", `Bearer ${token}`);
