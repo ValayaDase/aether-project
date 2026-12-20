@@ -6,6 +6,7 @@
 - JavaScript
 - CSS theme and Tailwind tooling
 - `fetch` for API requests
+- React Flow (`@xyflow/react`) for the approved requirement graph
 
 The frontend owns screens and forms. It calls the Node API and does not connect directly to either database.
 
@@ -18,7 +19,7 @@ The frontend owns screens and forms. It calls the Node API and does not connect 
 - bcryptjs for password hashing
 - JSON Web Tokens for bearer authentication
 
-This service owns registration, login, projects, project membership, document metadata, file uploads, and database access.
+This service owns registration, login, projects, project membership, document metadata, file uploads, requirement review and versioning, graph projection, and database access.
 
 ## AI services: `ai-services/`
 

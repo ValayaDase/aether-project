@@ -40,8 +40,13 @@ async function startServer() {
   try {
     await neo4jDriver.verifyConnectivity();
     console.log("Neo4j connected");
-  } catch {
-    console.error("Neo4j is not reachable. The API will start, but Neo4j features will be unavailable.");
+  } catch (error) {
+    const code = typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
+    if (code === "Neo.ClientError.Security.Unauthorized") {
+      console.error("Neo4j authentication failed. Check NEO4J_USERNAME and NEO4J_PASSWORD in backend/.env.");
+    } else {
+      console.error(`Neo4j connection failed${code ? ` (${code})` : ""}. Check the URI, network and TLS certificate trust.`);
+    }
   }
 
   const server = app.listen(env.PORT, () => {

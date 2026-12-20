@@ -10,6 +10,7 @@ import { documentUploadDirectory } from "../middleware/upload.middleware.js";
 import DocumentChunk from "../models/DocumentChunk.js";
 import Requirement from "../models/Requirement.js";
 import RequirementExtraction from "../models/RequirementExtraction.js";
+import { deleteProjectGraph } from "./requirement-review.service.js";
 
 function checkId(id: string) {
   if (!mongoose.isValidObjectId(id)) throw new HttpError(400, "Invalid project ID");
@@ -86,6 +87,8 @@ export async function updateProject(
 export async function deleteProject(projectId: string, userId: string) {
   const membership = await requireMembership(projectId, userId);
   if (membership.role !== "owner") throw new HttpError(403, "Only the project owner can delete this project");
+  const project = await Project.findById(projectId).select("graphProjectionRequested");
+  if (project?.graphProjectionRequested) await deleteProjectGraph(projectId);
   const documents = await DocumentModel.find({ projectId }).select("storageName");
   await Promise.all(documents.map((document) =>
     fs.unlink(path.join(documentUploadDirectory, path.basename(document.storageName))).catch(() => undefined)

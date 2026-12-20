@@ -7,6 +7,7 @@ export interface IProject extends Document {
   ownerId: mongoose.Types.ObjectId;
   status: "draft" | "active" | "archived";
   clarifications: Array<{ question: string; answer: string }>;
+  graphProjectionRequested?: boolean;
 }
 
 const projectSchema = new Schema<IProject>(
@@ -36,7 +37,8 @@ const projectSchema = new Schema<IProject>(
     clarifications: {
       type: [{ question: { type: String, required: true }, answer: { type: String, default: "" } }],
       default: []
-    }
+    },
+    graphProjectionRequested: { type: Boolean, default: false }
   },
   {
     timestamps: true

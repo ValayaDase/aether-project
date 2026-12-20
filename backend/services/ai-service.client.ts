@@ -1,3 +1,5 @@
+import { HttpError } from "../utils/http-error.js";
+
 const AI_SERVICE_URL = process.env.AI_SERVICE_URL || "http://localhost:8000";
 const timeoutMs = Number(process.env.AI_SERVICE_TIMEOUT_MS || 5000);
 const extractionTimeoutMs = Number(process.env.AI_REQUIREMENT_TIMEOUT_MS || 180000);
@@ -25,6 +27,9 @@ export async function requestRequirementExtraction(form: FormData) {
     body: form,
     signal: AbortSignal.timeout(extractionTimeoutMs)
   });
+  if (response.status === 429) {
+    throw new HttpError(429, "Gemini rate limit or quota exceeded. Check AI Studio usage and retry later.");
+  }
   if (!response.ok) throw new Error(`AI service returned status ${response.status}`);
   return await response.json() as unknown;
 }

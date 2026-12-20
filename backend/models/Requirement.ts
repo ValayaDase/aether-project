@@ -23,6 +23,12 @@ const requirementSchema = new Schema(
     quality: { type: Schema.Types.Mixed, default: null },
     suggestions: { type: [String], default: [] },
     issues: { type: [Schema.Types.Mixed], default: [] },
+    analysisStale: { type: Boolean, default: false },
+    suggestedDependencies: { type: [String], default: [] },
+    links: { type: [{ targetId: { type: Schema.Types.ObjectId, required: true }, type: { type: String, enum: ["depends_on", "related_to", "conflicts_with"], required: true }, _id: false }], default: [] },
+    version: { type: Number, default: 1 },
+    history: { type: [Schema.Types.Mixed], default: [] },
+    changedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
     status: { type: String, enum: ["pending_review", "accepted", "rejected"], default: "pending_review", index: true }
   },
   { timestamps: true }

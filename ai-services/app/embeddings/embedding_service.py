@@ -8,19 +8,22 @@
 
 from functools import lru_cache
 from threading import Lock
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
-from sentence_transformers import SentenceTransformer
-from sklearn.metrics.pairwise import cosine_similarity
+
+if TYPE_CHECKING:
+    from sentence_transformers import SentenceTransformer
 
 _model_lock = Lock()
 
 
 @lru_cache(maxsize=1)
-def _get_model() -> SentenceTransformer:
+def _get_model() -> "SentenceTransformer":
     # Loading is lazy so health and extraction routes don't load the embedding model.
     with _model_lock:
+        from sentence_transformers import SentenceTransformer
+
         return SentenceTransformer("intfloat/multilingual-e5-small")
 
 
@@ -54,6 +57,7 @@ def calculate_similarity(
     embedding1: list[float],
     embedding2: list[float]
 ) -> float:
+    from sklearn.metrics.pairwise import cosine_similarity
 
     vector1 = np.asarray([embedding1], dtype=np.float32)
     vector2 = np.asarray([embedding2], dtype=np.float32)

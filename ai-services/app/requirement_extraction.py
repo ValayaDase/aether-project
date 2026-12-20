@@ -1,4 +1,5 @@
 import re
+import logging
 from dataclasses import dataclass
 from typing import TypeVar
 
@@ -24,6 +25,7 @@ from app.schemas import (
 )
 
 T = TypeVar("T", bound=BaseModel)
+logger = logging.getLogger("uvicorn.error")
 
 
 @dataclass
@@ -44,16 +46,21 @@ class RequirementCandidate:
 
 
 def generate_structured(prompt: str, schema: type[T]) -> T:
-    response = get_gemini_client().models.generate_content(
-        model="gemini-2.5-flash",
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema=schema,
-            temperature=0,
-            max_output_tokens=8192,
-        ),
-    )
+    try:
+        response = get_gemini_client().models.generate_content(
+            model="gemini-2.5-flash",
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=schema,
+                temperature=0,
+                max_output_tokens=8192,
+            ),
+        )
+    except Exception as error:
+        logger.error("Gemini structured request failed: schema=%s type=%s code=%s",
+                     schema.__name__, type(error).__name__, getattr(error, "code", None))
+        raise
 
     if response.parsed is not None:
         return schema.model_validate(response.parsed)
@@ -210,7 +217,7 @@ CANDIDATES:
 
 def _analyze_quality(
     candidates: list[RequirementCandidate],
-) -> tuple[dict[str, CandidateQualityReview], list]:
+) -> tuple[dict[str, CandidateQualityReview], list, list]:
     reviews: dict[str, CandidateQualityReview] = {}
     for batch in _batches(candidates, 40):
         candidate_text = "\n".join(
@@ -241,12 +248,14 @@ REQUIREMENTS:
     prompt = f"""Compare these requirements across all supplied documents.
 Return only clear duplicate pairs/groups and potential conflicts supported by their descriptions.
 Do not mark requirements as conflicting merely because they cover related topics.
+Also return directed dependencies when one requirement needs another to be satisfied first.
+Use sourceId for the dependent and targetId for its prerequisite. Omit uncertain dependencies.
 Use only the candidate IDs shown. If no duplicates or conflicts are evident, return an empty list.
 
 REQUIREMENTS:
 {candidate_text}"""
-    relationships = generate_structured(prompt, RelationshipAnalysisResponse).relationships
-    return reviews, relationships
+    analysis = generate_structured(prompt, RelationshipAnalysisResponse)
+    return reviews, analysis.relationships, analysis.dependencies
 
 
 def run_requirement_extraction(documents: list[dict]) -> RequirementExtractionResponse:
@@ -261,7 +270,7 @@ def run_requirement_extraction(documents: list[dict]) -> RequirementExtractionRe
         )
 
     classifications = _classify_candidates(candidates)
-    reviews, relationships = _analyze_quality(candidates)
+    reviews, relationships, dependencies = _analyze_quality(candidates)
     requirement_ids = {
         candidate.candidate_id: f"REQ-{index:03d}"
         for index, candidate in enumerate(candidates, start=1)
@@ -271,6 +280,11 @@ def run_requirement_extraction(documents: list[dict]) -> RequirementExtractionRe
         candidate.candidate_id: [] for candidate in candidates
     }
     candidate_ids = set(issues_by_candidate)
+    dependencies_by_candidate: dict[str, list[str]] = {key: [] for key in candidate_ids}
+    for dependency in dependencies:
+        if (dependency.source_id in candidate_ids and dependency.target_id in candidate_ids
+                and dependency.source_id != dependency.target_id):
+            dependencies_by_candidate[dependency.source_id].append(requirement_ids[dependency.target_id])
     for relationship in relationships:
         valid_ids = [candidate_id for candidate_id in relationship.candidate_ids if candidate_id in candidate_ids]
         if len(valid_ids) < 2:
@@ -325,6 +339,7 @@ def run_requirement_extraction(documents: list[dict]) -> RequirementExtractionRe
                 quality=review.quality,
                 suggestions=review.suggestions,
                 issues=issues_by_candidate[candidate.candidate_id],
+                suggested_dependencies=list(dict.fromkeys(dependencies_by_candidate[candidate.candidate_id])),
                 status="pending_review",
             )
         )

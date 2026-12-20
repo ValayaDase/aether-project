@@ -58,16 +58,19 @@ export async function extractProjectRequirements(projectId: string, userId: stri
         projectId: new mongoose.Types.ObjectId(projectId),
         documentId: new mongoose.Types.ObjectId(item.source.documentId),
         extractionId,
+        changedBy: userId,
         status: "pending_review"
       };
     });
-    if (requirements.length) await RequirementModel.insertMany(requirements, { ordered: true });
+    const savedRequirements = requirements.length
+      ? await RequirementModel.insertMany(requirements, { ordered: true })
+      : [];
     extraction.status = "completed";
     extraction.otherStatements = payload.otherStatements as never[];
     extraction.chunksProcessed = Number(payload.chunksProcessed || 0);
     extraction.requirementCount = requirements.length;
     await extraction.save();
-    return { extraction, requirements };
+    return { extraction, requirements: savedRequirements };
   } catch (error) {
     await RequirementModel.deleteMany({ extractionId });
     extraction.status = "failed";
@@ -95,21 +98,9 @@ export async function getProjectRequirement(projectId: string, requirementId: st
   return requirement;
 }
 
-export async function reviewProjectRequirement(projectId: string, requirementId: string, status: "accepted" | "rejected") {
-  if (!mongoose.isValidObjectId(projectId) || !mongoose.isValidObjectId(requirementId)) {
-    throw new HttpError(400, "Invalid project or requirement ID");
-  }
-  const requirement = await RequirementModel.findOneAndUpdate(
-    { _id: requirementId, projectId },
-    { $set: { status } },
-    { returnDocument: "after", runValidators: true }
-  ).lean();
-  if (!requirement) throw new HttpError(404, "Requirement not found");
-  return requirement;
-}
-
 export async function createManualRequirement(
   projectId: string,
+  userId: string,
   data: {
     description: string;
     requirementType: "Functional" | "Non-Functional" | "Business";
@@ -121,9 +112,10 @@ export async function createManualRequirement(
   const extractionId = randomUUID();
   return RequirementModel.create({
     projectId,
+    changedBy: userId,
     documentId: null,
     extractionId,
-    requirementId: "MAN-001",
+    requirementId: `MAN-${randomUUID().slice(0, 8).toUpperCase()}`,
     origin: "manual",
     description: data.description,
     requirementType: data.requirementType,
@@ -134,21 +126,4 @@ export async function createManualRequirement(
     supportingText: data.description,
     status: "pending_review"
   });
-}
-
-export async function updateProjectRequirement(
-  projectId: string,
-  requirementId: string,
-  changes: Record<string, unknown>
-) {
-  if (!mongoose.isValidObjectId(projectId) || !mongoose.isValidObjectId(requirementId)) {
-    throw new HttpError(400, "Invalid project or requirement ID");
-  }
-  const requirement = await RequirementModel.findOneAndUpdate(
-    { _id: requirementId, projectId },
-    { $set: changes },
-    { returnDocument: "after", runValidators: true }
-  ).lean();
-  if (!requirement) throw new HttpError(404, "Requirement not found");
-  return requirement;
 }

@@ -1,6 +1,6 @@
 # Aether -- Project Overview
 
-> This document describes the long-term product direction. Phase 1 currently provides authentication, projects, document storage, an end-to-end RAG flow (after Atlas index setup), and a separate requirement extraction flow.
+> This document describes the long-term product direction. Phases 1 and 2 provide document ingestion, extraction, human requirement review, version history, and an approved requirement graph.
 
 ## 1. Project Identity
 

@@ -143,14 +143,14 @@ export default function ProjectPage() {
     <main className="dashboard-shell">
       <header className="topbar">
         <Link className="brand" href="/dashboard"><span className="brand-mark"><Icon name="spark" /></span>Aether</Link>
-        <nav className="topbar-center"><Link className="topbar-link" href="/dashboard">Projects</Link><a className="topbar-link active" href="#project-info">Overview</a><a className="topbar-link" href="#documents">Documents</a><a className="topbar-link" href="#requirements">Requirements</a></nav>
+        <nav className="topbar-center"><Link className="topbar-link" href="/dashboard">Projects</Link><a className="topbar-link active" href="#project-info">Overview</a><a className="topbar-link" href="#documents">Documents</a><Link className="topbar-link" href={`/projects/${projectId}/requirements`}>Requirements</Link></nav>
         <div className="user-menu"><span className="user-name">{user?.name || "Your account"}</span><span className="user-avatar">{initials(user?.name)}</span><button className="button-secondary icon-button" onClick={logout} aria-label="Log out"><Icon name="logout" size={16} /><span className="user-name">Log out</span></button></div>
       </header>
 
       <section className="dashboard-content">
         <section className="project-overview-grid" id="project-info">
-          <article className="workspace-card project-info-card"><p className="eyebrow">PROJECT OVERVIEW · PHASE 1</p><h1>{project?.name || "Project"}</h1><p>{project?.description || "No project description added yet."}</p><div className="project-info-meta"><span className="status-pill">{project?.status || "active"}</span><span>Created {project?.createdAt ? new Date(project.createdAt).toLocaleDateString() : "Recently"}</span></div>{project?.clarifications?.length > 0 && <details className="clarification-summary"><summary>Project context answers</summary>{project.clarifications.map((item) => <p key={item.question}><strong>{item.question}</strong><br />{item.answer}</p>)}</details>}</article>
-          <article className="workspace-card graph-placeholder"><p className="eyebrow">PHASE 2 · PLANNED</p><span className="graph-orbit"><Icon name="spark" size={28} /></span><h2>Requirement graph</h2><p>Connected requirement relationships will appear here in Phase 2.</p><span className="status-pill">Coming in Phase 2</span></article>
+          <article className="workspace-card project-info-card"><p className="eyebrow">PROJECT OVERVIEW</p><h1>{project?.name || "Project"}</h1><p>{project?.description || "No project description added yet."}</p><div className="project-info-meta"><span className="status-pill">{project?.status || "active"}</span><span>Created {project?.createdAt ? new Date(project.createdAt).toLocaleDateString() : "Recently"}</span></div>{project?.clarifications?.length > 0 && <details className="clarification-summary"><summary>Project context answers</summary>{project.clarifications.map((item) => <p key={item.question}><strong>{item.question}</strong><br />{item.answer}</p>)}</details>}</article>
+          <article className="workspace-card graph-placeholder"><p className="eyebrow">REQUIREMENT WORKSPACE</p><span className="graph-orbit"><Icon name="spark" size={28} /></span><h2>Requirement graph</h2><p>Review requirements, map dependencies, and explore approved relationships.</p><Link className="button-teal" href={`/projects/${projectId}/requirements`}>Open workspace</Link></article>
         </section>
         <section className="project-section workspace-columns" id="documents">
           <article className="workspace-card">
@@ -176,7 +176,7 @@ export default function ProjectPage() {
 
           <article className="workspace-card" id="requirements">
             <div className="card-heading"><div><h2>Requirement review</h2><p>AI suggestions stay pending until your team reviews them.</p></div><span className="feature-icon"><Icon name="check" size={19} /></span></div>
-            <div className="notice"><Icon name="shield" size={16} />Each result includes its source text so your team can verify it.</div>
+            <div className="notice"><Icon name="shield" size={16} />Each result includes its source text so your team can verify it.</div><Link className="text-link" href={`/projects/${projectId}/requirements`}>Open full review workspace</Link>
             {requirements.length === 0 ? <div className="empty-state" style={{ marginTop: 13 }}><span className="feature-icon"><Icon name="spark" /></span><h3>No extracted requirements</h3><p>Select documents and run extraction. Results will appear here for human review.</p></div> : <div className="requirement-list" style={{ marginTop: 13 }}>
               {requirements.map((item) => <article className="requirement-card" key={item._id}>
                 <div className="requirement-heading"><span className="requirement-id">{item.requirementId}</span><span className="status-pill">{item.status.replaceAll("_", " ")}</span></div>

@@ -1,4 +1,4 @@
-# Phase 1 API
+# Aether API
 
 Base URL: `http://localhost:5000/api`
 
@@ -53,7 +53,15 @@ All routes require a bearer token and project membership.
 - `POST /projects/:projectId/requirements/extract` — JSON `{ "documentIds": ["..."] }`; select 1 to 10 documents in that project. Results are saved as `pending_review`.
 - `GET /projects/:projectId/requirements` — list requirements; optional `status` and `documentId` filters.
 - `GET /projects/:projectId/requirements/:requirementId` — read one requirement in the project.
-- `PATCH /projects/:projectId/requirements/:requirementId` — human review with `{ "status": "accepted" | "rejected" }`.
+- `POST /projects/:projectId/requirements/manual` — create a pending requirement with description, type, category, priority, and tags.
+- `PATCH /projects/:projectId/requirements/:requirementId` — edit description, requirementType, primaryCategory, priority, tags, or links. Send `{ "status": "accepted" | "rejected" | "pending_review" }` separately for review. Content edits return the item to pending review.
+- `GET /projects/:projectId/requirements/:requirementId/history` — current and previous versions, newest first.
+- `GET /projects/:projectId/requirements/validation` — duplicate candidates, wording findings, suggested links, and categories to review.
+- `GET /projects/:projectId/requirements/graph` — approved nodes and directed edges.
+- `POST /projects/:projectId/requirements/graph/sync` — replace the project's Neo4j projection with the current approved graph.
+- `POST /projects/:projectId/requirements/clarify` — generate optional project clarification questions.
+
+Links use `{ "targetId": "<MongoDB requirement ID>", "type": "depends_on" | "related_to" | "conflicts_with" }`. A requirement can only be approved after its dependencies. Dependency cycles are rejected. An approved requirement with approved dependents cannot be edited or withdrawn until those dependents return to review.
 
 Results include classification, priority, source/page/section, supporting text, confidence, quality analysis, suggestions, and issues. Assumptions, constraints, business rules, and informational statements are stored separately on the extraction record. Clients call through Node; FastAPI requires the shared `AI_INTERNAL_API_KEY`.
 

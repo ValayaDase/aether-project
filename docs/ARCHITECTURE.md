@@ -19,3 +19,6 @@ Next.js frontend
 - Chunk reprocessing stages a new generation, atomically makes it active, then deletes the replaced generation.
 - RAG search and answer generation remain project-authorized and return source passage details.
 - Configure Atlas using `docs/document_chunks.vector-index.json`; its filter fields are required by the vector query.
+- The review service validates requirements and stores versioned edits and links in MongoDB. The approved graph is derived from accepted records and returned to React Flow.
+- Neo4j receives an explicit, project-scoped graph snapshot on sync. Changes in MongoDB require another sync. The UI always reads the current MongoDB graph.
+- Python extraction supplies quality findings and suggested dependencies. TypeScript validates subsequent edits and checks dependencies before approval. Suggested links become graph relationships only after a reviewer saves and approves them.

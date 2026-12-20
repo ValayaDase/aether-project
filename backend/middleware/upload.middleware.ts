@@ -9,9 +9,9 @@ fs.mkdirSync(documentUploadDirectory, { recursive: true });
 
 const allowedTypes = new Map([
   [".pdf", new Set(["application/pdf", "application/octet-stream"])],
-  [".docx", new Set(["application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/octet-stream"])],
+  [".docx", new Set(["application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/octet-stream", "application/zip"])],
   [".txt", new Set(["text/plain", "application/octet-stream"])],
-  [".md", new Set(["text/markdown", "text/plain", "application/octet-stream"]) ]
+  [".md", new Set(["text/markdown", "text/x-markdown", "text/plain", "application/octet-stream"]) ]
 ]);
 
 const storage = multer.diskStorage({

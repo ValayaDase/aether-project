@@ -30,8 +30,14 @@ export async function uploadDocument(req: Request, res: Response) {
     await fs.unlink(file.path).catch(() => undefined);
     throw new HttpError(400, "Upload a PDF, DOCX, TXT, or Markdown file");
   }
+  let extractedText: string;
   try {
-    const extractedText = await extractDocumentText(file.path, fileType);
+    extractedText = await extractDocumentText(file.path, fileType);
+  } catch {
+    await fs.unlink(file.path).catch(() => undefined);
+    throw new HttpError(400, "The file could not be read. Check that it is a valid document.");
+  }
+  try {
     const document = await DocumentModel.create({
       projectId: new mongoose.Types.ObjectId(param(req, "projectId")),
       uploadedBy: new mongoose.Types.ObjectId(req.userId),
@@ -52,7 +58,7 @@ export async function uploadDocument(req: Request, res: Response) {
   } catch (error) {
     await fs.unlink(file.path).catch(() => undefined);
     if (error instanceof HttpError) throw error;
-    throw new HttpError(400, "The file could not be read. Check that it is a valid document.");
+    throw new HttpError(503, "The document could not be saved. Check the database connection and retry.");
   }
 }
 

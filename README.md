@@ -6,11 +6,15 @@ Aether is split into three services:
 - `backend/` — Express API written in TypeScript for authentication, project access, document CRUD, and persistence.
 - `ai-services/` — Python/FastAPI for Gemini-based requirement extraction and the existing RAG helper modules.
 
-## Current Phase 1 status
+## Current status
 
 The foundation includes account registration/login, JWT protected routes, project membership, document upload and text parsing, chunk and embedding helpers, MongoDB vector search storage, requirement extraction with source evidence, and a simple project UI.
 
 The RAG path now includes document indexing, safe chunk-generation replacement, project-scoped vector retrieval, a grounded answer endpoint, and a simple question interface. Requirement extraction remains a separate flow. Atlas must have the vector index below before vector retrieval can run.
+
+Phase 2 adds a requirement workspace at `/projects/:projectId/requirements`. Review findings, edit categories and links, approve dependencies, inspect version history, and view the approved graph in React Flow. The graph is generated from MongoDB. Use **Sync to Neo4j** to copy the current approved graph, and repeat the sync after changes.
+
+Run `cd backend; npm test` for the validation and graph rule tests.
 
 ## Requirements
 
@@ -18,7 +22,7 @@ The RAG path now includes document indexing, safe chunk-generation replacement, 
 - MongoDB connection string
 - Python 3.10 or newer
 - Gemini API key to run AI extraction
-- Neo4j settings are required by current backend environment validation; Neo4j features remain optional after startup
+- Neo4j settings are required by backend environment validation. A live Neo4j connection is needed for graph sync.
 
 ## Run locally
 

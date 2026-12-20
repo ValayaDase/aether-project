@@ -56,7 +56,11 @@ Original files are stored under `backend/uploads/documents/` for local developme
 - source document/page/section, original supporting text, and confidence
 - quality analysis, improvement suggestions, and issue findings
 - newly extracted records use `pending_review`; they are never automatically approved
+- `links` contains project requirement IDs and types `depends_on`, `related_to`, or `conflicts_with`
+- `version` starts at 1, `changedBy` identifies the last reviewer, and `history` stores prior snapshots with timestamps
+- edits to content or links return the record to `pending_review`
+- older records without version fields are treated as version 1
 
 ## Neo4j
 
-The backend verifies the AuraDB connection and exposes its health status. No graph schema or graph operations are implemented in this foundation stage.
+The optional Neo4j projection contains `AetherRequirement` nodes scoped by `projectId` and MongoDB requirement `id`. Directed `AETHER_LINK` relationships carry a `type` property. Sync replaces the project's projection with the current approved graph. MongoDB remains the source of truth. Project deletion removes a requested projection before deleting project data.

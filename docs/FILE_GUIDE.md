@@ -22,6 +22,9 @@ This guide explains the main files in the current foundation in plain language.
 - `scripts/setup-vector-index.ts` — creates or updates the Atlas vector index and waits until it is ready.
 - `services/rag.service.ts` — sends project questions to FastAPI while retaining Node-side authentication.
 - `services/requirement.service.ts` — forwards selected project documents to FastAPI and saves extraction results.
+- `services/requirement-review.service.ts` — saves versions, checks links and approval, builds the approved graph, and syncs it to Neo4j.
+- `services/requirement-validation.ts` — detects similar wording, suggests links, checks dependency cycles, and filters approved graph data.
+- `tests/requirement-validation.test.ts` — tests validation and graph rules.
 - `controllers/` — handles auth, project, document, chunk, and requirement requests.
 - `routes/` — connects URL paths to controllers and protects routes, including requirements routes.
 - `middleware/auth.middleware.ts` — checks a bearer JWT and identifies the signed-in user.
@@ -41,20 +44,23 @@ This guide explains the main files in the current foundation in plain language.
 - `src/app/register/page.js` — account registration form.
 - `src/app/dashboard/page.js` — checks the signed-in user, lists projects, creates projects, and logs out.
 - `src/lib/api.js` — sends requests to the backend and attaches the saved bearer token.
+- `src/app/projects/[projectId]/requirements/page.js` — review workspace with editing, findings, links, history, and graph tabs.
+- `src/components/RequirementGraph.js` — displays approved nodes and links using React Flow.
 - `src/app/globals.css` — simple shared styling for the testing UI.
 - `next.config.js` — configures Tailwind CSS for the installed Next.js bundler.
 - `eslint.config.mjs` — sets up JavaScript lint rules.
 - `package.json` — lists frontend packages and commands.
 - `.env.example` — contains the public backend URL used by the browser.
 
-Frontend source is JavaScript. The TypeScript starter files and unused graph, HTTP-client, and icon dependencies were removed.
+Frontend source is JavaScript. React Flow renders the approved graph.
 
 ## AI service (`ai-services/`)
 
 - `app/main.py` — creates the FastAPI app and defines health, echo, document chunking, RAG question answering, and requirement extraction endpoints.
 - `app/schemas.py` — validates echo and structured requirement extraction/classification/quality data.
 - `app/gemini_client.py` — creates one shared Gemini client from `GEMINI_API_KEY`.
-- `app/requirement_extraction.py` — reuses parser output, cleaner, and chunker for extraction, classification, quality review, and evidence validation.
+- `app/requirement_extraction.py` — reuses parser output, cleaner, and chunker for extraction, classification, quality review, evidence validation, and proposed dependencies.
+- `tests/test_requirement_dependencies.py` — checks that only valid dependency suggestions are returned.
 - `app/embeddings/embedding_service.py` — lazily loads multilingual E5 and produces query/passage vectors with the correct task prefix.
 - `app/retrieval/vector_search.py` — makes query vectors and calls the Node project-authorized active-chunk search API.
 - `app/rag/rag_service.py` and `app/rag/prompt.py` — retrieve project evidence, create a grounded Gemini response, and return cited source chunks.

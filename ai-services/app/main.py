@@ -2,6 +2,7 @@ import os
 import asyncio
 import hmac
 import json
+import logging
 import tempfile
 from pathlib import Path
 
@@ -29,6 +30,7 @@ from app.requirement_extraction import generate_structured
 
 load_dotenv()
 
+logger = logging.getLogger("uvicorn.error")
 service_name = os.getenv("AI_SERVICE_NAME", "Aether AI Service")
 app = FastAPI(title=service_name)
 service_port = int(os.getenv("AI_SERVICE_PORT", "8000"))
@@ -97,7 +99,17 @@ async def extract_requirements(
     except (ValueError, OSError) as error:
         raise HTTPException(status_code=400, detail="One or more documents could not be parsed") from error
     except Exception as error:
-        # Keep provider details and document contents out of HTTP responses.
+        # Log only the error type and code. Provider messages may contain source text.
+        logger.error(
+            "Requirement extraction failed: type=%s code=%s",
+            type(error).__name__,
+            getattr(error, "code", None),
+        )
+        if getattr(error, "code", None) == 429:
+            raise HTTPException(
+                status_code=429,
+                detail="Gemini rate limit or quota exceeded. Check AI Studio usage and retry later.",
+            ) from error
         raise HTTPException(status_code=502, detail="Requirement extraction failed") from error
     finally:
         for upload in files:
@@ -205,4 +217,9 @@ async def ask_project_documents(
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run("app.main:app", host="127.0.0.1", port=service_port, reload=True)
+    uvicorn.run(
+        "app.main:app",
+        host="127.0.0.1",
+        port=service_port,
+        reload=os.getenv("AI_SERVICE_RELOAD", "0") == "1",
+    )

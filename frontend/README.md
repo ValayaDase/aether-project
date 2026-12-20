@@ -11,3 +11,5 @@ npm run dev
 ```
 
 Open `http://localhost:3000`. The API URL is in `.env.local`. The current UI stores its bearer token in local storage so the protected dashboard can call the backend.
+
+Open a project and select **Requirements** to review and edit requirements, map links, inspect history, and explore the approved graph. The graph uses React Flow and can be synced to Neo4j from the workspace.

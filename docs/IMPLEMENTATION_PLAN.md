@@ -1,4 +1,17 @@
-# Phase 1 implementation status
+# Implementation status
+
+## Phase 2 — Requirement validation and intent graph
+
+- The project requirement workspace lists, searches, edits, categorizes, approves, and rejects requirements. Manual entries reuse the existing creation API.
+- Validation flags similar wording, extraction-time duplicate findings, vague language, and possible missing category coverage. Findings are suggestions for human review.
+- Reviewers can add dependency, related, and conflict links. Python extraction suggests dependencies and conflicts for review. Explicit references can also suggest dependencies. Dependency cycles are rejected.
+- Only accepted requirements and links between accepted requirements appear in the React Flow graph. Dependencies must be approved first. Approved dependents must be returned to review before their dependency can be changed.
+- Edits return requirements to review. Each update records the previous version, editor, and timestamp. Older records start at version 1.
+- The graph is generated from MongoDB records. The workspace can copy the approved graph to Neo4j. Sync is explicit, so repeat it after changes before using the Neo4j projection.
+- Backend validation and graph unit tests run with `npm test` in `backend/`. Run `npm run build` in both Node services to check compilation.
+- Run `python -m unittest discover -s tests` in `ai-services/` with the virtual environment activated to test dependency suggestions.
+
+## Phase 1 foundation
 
 ## Implemented in the codebase
 
