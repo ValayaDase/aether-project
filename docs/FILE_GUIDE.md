@@ -59,7 +59,7 @@ Frontend source is JavaScript. React Flow renders the approved graph.
 - `app/main.py` — creates the FastAPI app and defines health, echo, document chunking, RAG question answering, and requirement extraction endpoints.
 - `app/schemas.py` — validates echo and structured requirement extraction/classification/quality data.
 - `app/gemini_client.py` — creates the Gemini client used by RAG answers.
-- `app/requirement_extraction.py` — calls the configured Ollama model for extraction, classification, quality and relationship assessment.
+- `app/requirement_extraction.py` — applies local requirement rules and uses Gemini to review uncertain extraction and relationship cases.
 - `app/requirement_extraction.py` — reuses parser output, cleaner, and chunker for extraction, classification, quality review, evidence validation, and proposed dependencies.
 - `tests/test_requirement_dependencies.py` — checks that only valid dependency suggestions are returned.
 - `app/embeddings/embedding_service.py` — lazily loads multilingual E5 and produces query/passage vectors with the correct task prefix.

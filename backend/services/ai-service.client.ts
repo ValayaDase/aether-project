@@ -2,7 +2,7 @@ import { HttpError } from "../utils/http-error.js";
 
 const AI_SERVICE_URL = process.env.AI_SERVICE_URL || "http://localhost:8000";
 const timeoutMs = Number(process.env.AI_SERVICE_TIMEOUT_MS || 5000);
-const extractionTimeoutMs = Number(process.env.AI_REQUIREMENT_TIMEOUT_MS || 1800000);
+const extractionTimeoutMs = Number(process.env.AI_REQUIREMENT_TIMEOUT_MS || 180000);
 const ragTimeoutMs = Number(process.env.AI_RAG_TIMEOUT_MS || 180000);
 
 export async function requestEmbeddings(texts: string[], task: "query" | "passage", timeout = ragTimeoutMs) {
@@ -43,21 +43,6 @@ export async function getAiServiceHealth() {
   }
 }
 
-export async function getOllamaStatus() {
-  const key = process.env.AI_INTERNAL_API_KEY;
-  if (!key) return { status: "unavailable", model: "Configured model" };
-  try {
-    const response = await fetch(`${AI_SERVICE_URL}/ollama/status`, {
-      headers: { "X-AI-Internal-Key": key },
-      signal: AbortSignal.timeout(3500)
-    });
-    if (!response.ok) return { status: "unavailable", model: "Configured model" };
-    return await response.json() as { status: string; model: string };
-  } catch {
-    return { status: "unavailable", model: "Configured model" };
-  }
-}
-
 export async function requestRequirementExtraction(form: FormData) {
   const internalKey = process.env.AI_INTERNAL_API_KEY;
   if (!internalKey) throw new Error("AI service internal key is not configured");
@@ -67,10 +52,7 @@ export async function requestRequirementExtraction(form: FormData) {
     body: form,
     signal: AbortSignal.timeout(extractionTimeoutMs)
   });
-  if (response.status === 503) {
-    throw new HttpError(503, "Ollama is unavailable or its model is missing. Check Ollama and retry.");
-  }
-  if (response.status === 502) throw new HttpError(502, "Ollama could not finish extraction. Check the model and retry.");
+  if (response.status === 429) throw new HttpError(429, "Gemini rate limit or quota exceeded. Check AI Studio usage and retry later.");
   if (!response.ok) throw new Error(`AI service returned status ${response.status}`);
   return await response.json() as unknown;
 }

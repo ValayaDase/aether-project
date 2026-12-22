@@ -30,23 +30,9 @@ export default function ProjectSetupPage() {
   const [activity, setActivity] = useState("");
   const [indexing, setIndexing] = useState(0);
   const [questionLoading, setQuestionLoading] = useState(false);
-  const [ollama, setOllama] = useState({ status: "checking", model: "" });
   const [retryIds, setRetryIds] = useState([]);
   const questionsRequest = useRef(null);
   const fileInput = useRef(null);
-
-  const refreshOllama = useCallback(async () => {
-    setOllama((current) => ({ ...current, status: "checking" }));
-    try {
-      const result = await apiRequest("/health/ollama");
-      setOllama(result.data);
-      return result.data;
-    } catch {
-      const status = { status: "unavailable", model: "Configured model" };
-      setOllama(status);
-      return status;
-    }
-  }, []);
 
   const load = useCallback(async () => {
     const [p, d, r] = await Promise.all([apiRequest(`/projects/${projectId}`), apiRequest(`/projects/${projectId}/documents`), apiRequest(`/projects/${projectId}/requirements`)]);
@@ -57,11 +43,10 @@ export default function ProjectSetupPage() {
   useEffect(() => {
     if (!getToken()) { router.replace("/login"); return; }
     const frame = window.requestAnimationFrame(() => {
-      void refreshOllama();
       load().catch((e) => { setError(e.message); if (/token|authentication/i.test(e.message)) { clearToken(); router.replace("/login"); } }).finally(() => setLoading(false));
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [load, refreshOllama, router]);
+  }, [load, router]);
 
   async function run(action, success) {
     setBusy(true); setError(""); setMessage("");
@@ -157,13 +142,6 @@ export default function ProjectSetupPage() {
     }
     setError(""); setMessage(""); setBusy(true);
     try {
-      const modelStatus = await refreshOllama();
-      if (modelStatus.status !== "ready") {
-        setError(modelStatus.status === "model_missing"
-          ? "Ollama is running, but its configured model is missing."
-          : "Ollama is unavailable. Start Ollama and retry.");
-        return;
-      }
       const ids = [...selectedIds];
       if (!file && !ids.length && documents.length === 1) ids.push(documents[0]._id);
       if (file) {
@@ -221,15 +199,6 @@ export default function ProjectSetupPage() {
 
   if (loading) return <main className="page-center"><div className="loading-card"><span className="loading-dot" />Loading project setup…</div></main>;
   return <main className="wizard-shell"><header className="topbar"><Link className="brand" href="/dashboard"><span className="brand-mark"><Icon name="spark" /></span>Aether</Link><Link className="topbar-link" href="/dashboard">Save and exit</Link><span /></header><section className="wizard-content wizard-wide"><Link className="back-link" href="/dashboard">← Dashboard</Link><div className="wizard-progress"><span className={step >= 1 ? "current" : ""}>01</span><i /><span className={step >= 2 ? "current" : ""}>02</span><i /><span className={step >= 3 ? "current" : ""}>03</span></div><p className="eyebrow">PROJECT SETUP · {project?.name}</p><h1>{["", "Add source documents", "Review requirements", "Project context"][step]}</h1><p className="wizard-intro">{step === 1 ? "Upload your PRD, SRS, or technical documents. Aether keeps each requirement linked to its source." : step === 2 ? "Review and edit extracted requirements, or add your own. AI suggestions stay pending until you review them." : "A few optional questions may help fill gaps left by the source documents."}</p>
-    <div className={"ollama-status ollama-" + ollama.status} role="status">
-      <span>{ollama.status === "checking" ? "Checking local AI…" :
-        ollama.status === "ready" ? "Local AI ready" :
-        ollama.status === "model_missing" ? "Ollama model missing" : "Local AI unavailable"}</span>
-      {ollama.model && <small>{ollama.model}</small>}
-      <button type="button" className="text-link" disabled={ollama.status === "checking"} onClick={() => void refreshOllama()}>
-        {ollama.status === "checking" ? "Checking…" : "Check"}
-      </button>
-    </div>
     {activity && <p className="status-message" role="status">{activity}</p>}
     {indexing > 0 && <p className="status-message" role="status">Search indexing is running. You can continue reviewing.</p>}
     {message && <p className="status-message" role="status">{message}</p>}

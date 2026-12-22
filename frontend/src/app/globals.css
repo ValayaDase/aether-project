@@ -523,8 +523,3 @@ input:focus { border-color: #68a494 !important; box-shadow: 0 0 0 3px #498a7419;
 .codebase-node-detail { padding-bottom: 8px; }
 .codebase-intelligence .graph-node-label { overflow-wrap: anywhere; }
 
-.ollama-status { display: flex; align-items: center; gap: 10px; width: fit-content; margin: 14px 0; padding: 8px 12px; border: 1px solid #d5e2dc; border-radius: 999px; font-size: 13px; }
-.ollama-status small { color: #62736d; }
-.ollama-status .text-link { margin: 0; padding: 0; }
-.ollama-ready > span::before { content: "● "; color: #198754; }
-.ollama-model_missing > span::before, .ollama-unavailable > span::before { content: "● "; color: #bd5547; }

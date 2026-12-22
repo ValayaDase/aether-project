@@ -4,7 +4,7 @@ Aether is split into three services:
 
 - `frontend/` — Next.js and React UI written in JavaScript.
 - `backend/` — Express API written in TypeScript for authentication, project access, document CRUD, and persistence.
-- `ai-services/` — Python/FastAPI for local Ollama requirement extraction, embeddings, and Gemini-powered RAG answers.
+- `ai-services/` — Python/FastAPI for local-first requirement extraction with Gemini review, embeddings, and Gemini-powered RAG answers.
 
 ## Current status
 
@@ -21,8 +21,7 @@ Run `cd backend; npm test` for the validation and graph rule tests.
 - Node.js 20.9 or newer
 - MongoDB connection string
 - Python 3.10 or newer
-- Ollama with `qwen2.5:3b` for requirement extraction
-- Gemini API key for RAG answers
+- Gemini API key for requirement extraction and RAG answers
 - Neo4j settings are required by backend environment validation. A live Neo4j connection is needed for graph sync.
 
 ## Run locally
@@ -49,7 +48,7 @@ Copy-Item .env.example .env # edit with real values; keep it private
 python -m app.main
 ```
 
-Set `GEMINI_API_KEY` for RAG answers and the shared `AI_INTERNAL_API_KEY` in `ai-services/.env`. Install Ollama, run `ollama pull qwen2.5:3b`, and make its API available at `http://127.0.0.1:11434`. Configure `OLLAMA_BASE_URL` and `OLLAMA_MODEL` if the server or model differs.
+Set `GEMINI_API_KEY` and the shared `AI_INTERNAL_API_KEY` in `ai-services/.env` before using requirement extraction or RAG answers.
 
 ### Frontend
 

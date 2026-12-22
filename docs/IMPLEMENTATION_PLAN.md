@@ -21,19 +21,19 @@
 - **Chunk/embedding helpers:** Python token chunker and multilingual E5 embedding generation are implemented.
 - **Vector storage/search code:** Node stores chunks with per-document generations and supports MongoDB Atlas vector search over active generations.
 - **RAG path:** Upload triggers FastAPI parsing/chunking/embedding, Node atomically stores a new generation, and authorized project questions retrieve active chunks and return Gemini answers with source passages.
-- **Requirements extraction:** Ollama extracts and assesses requirements from the user's local model. Source quotes are checked before project-scoped persistence and human review. Gemini is reserved for RAG answers.
+- **Requirements extraction:** Local rules assess clear obligations and explicit relationships. Uncertain chunks and relationship candidates use Gemini review. Source quotes are checked before project-scoped persistence and human review.
 - **Basic visual UI:** Shared dark teal, muted green, and lime palette, responsive layouts, small SVG icons, and reduced-motion-friendly transitions.
 
 ## External setup and runtime verification still needed
 
 1. Run `cd backend; npm run setup:vector-index` using an Atlas account that can create vector indexes. The script creates or updates `document_chunks_vector_index` on `documentchunks` and waits until it is queryable. Its definition is also checked into [the index JSON](document_chunks.vector-index.json).
-2. Run the services against live MongoDB/Atlas, verify the configured Ollama model, and make a real Gemini RAG question call. Compilation and import checks do not prove external service credentials, network access, model downloads, and Atlas index readiness.
+2. Run the services against live MongoDB/Atlas and make real Gemini extraction and RAG calls. Compilation and import checks do not prove external service credentials, network access, model downloads, and Atlas index readiness.
 
 ## Environment and operational notes
 
 - `ai-services/requirements.txt` includes `pypdf` (the parser's actual import) and `python-multipart` (FastAPI file uploads).
 - Set the same private `AI_INTERNAL_API_KEY` in `backend/.env` and `ai-services/.env`. The Node client forwards this key only server-to-server.
-- Set `GEMINI_API_KEY` in `ai-services/.env` for RAG answers. Start Ollama with the configured model for requirement extraction.
+- Set `GEMINI_API_KEY` and `AI_INTERNAL_API_KEY` in `ai-services/.env` before requirement extraction and RAG use.
 - The multilingual E5 model loads on first indexing or query; the machine needs access to its model files (or a pre-cached copy).
 - The backend TypeScript and frontend JavaScript must stay separate; no frontend TypeScript was introduced.
 

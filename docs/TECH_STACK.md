@@ -29,7 +29,7 @@ This service owns registration, login, projects, project membership, document me
 - Separate structured requirement extraction with source checks and quality analysis
 - Node calls protected AI endpoints over HTTP with timeouts.
 
-The AI service does not read application databases; project authorization and persistence remain in Node. Document indexing and RAG questions go through Node, then FastAPI runs shared parsing, chunking and embeddings. Gemini writes RAG answers. Ollama extracts and assesses requirements using the configured local model.
+The AI service does not read application databases; project authorization and persistence remain in Node. Document indexing and RAG questions go through Node, then FastAPI runs shared parsing, chunking, embeddings and the Gemini flow. Requirement extraction is a separate local-first flow with Gemini review for uncertain chunks and relationships.
 
 ## Local document storage
 

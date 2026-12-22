@@ -24,7 +24,7 @@ from app.schemas import (
     RagAskResponse,
     RequirementExtractionResponse,
 )
-from app.requirement_extraction import run_requirement_extraction, OllamaUnavailableError
+from app.requirement_extraction import run_requirement_extraction
 
 load_dotenv()
 
@@ -62,22 +62,6 @@ async def embeddings(request: EmbeddingRequest, x_ai_internal_key: str | None = 
 @app.get("/health")
 def health_check():
     return {"success": True, "service": service_name, "status": "running"}
-
-
-@app.get("/ollama/status")
-async def ollama_status(x_ai_internal_key: str | None = Header(default=None)):
-    require_internal_key(x_ai_internal_key)
-    base_url = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
-    model = os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
-    try:
-        async with httpx.AsyncClient(timeout=2.5) as client:
-            response = await client.get(base_url + "/api/tags")
-            response.raise_for_status()
-            models = response.json().get("models", [])
-        available = any(item.get("name") == model or item.get("model") == model for item in models)
-        return {"status": "ready" if available else "model_missing", "model": model}
-    except httpx.HTTPError:
-        return {"status": "unavailable", "model": model}
 
 
 @app.post("/echo", response_model=EchoResponse)
@@ -127,8 +111,6 @@ async def extract_requirements(
         return await asyncio.to_thread(run_requirement_extraction, parsed_documents)
     except HTTPException:
         raise
-    except OllamaUnavailableError as error:
-        raise HTTPException(status_code=503, detail="Ollama is unavailable or its model is missing. Check Ollama and retry.") from error
     except (ValueError, OSError) as error:
         raise HTTPException(status_code=400, detail="One or more documents could not be parsed") from error
     except Exception as error:
@@ -138,7 +120,9 @@ async def extract_requirements(
             type(error).__name__,
             getattr(error, "code", None),
         )
-        raise HTTPException(status_code=502, detail="Requirement extraction failed. Check the Ollama response and retry.") from error
+        if getattr(error, "code", None) == 429:
+            raise HTTPException(status_code=429, detail="Gemini rate limit or quota exceeded. Check AI Studio usage and retry later.") from error
+        raise HTTPException(status_code=502, detail="Requirement extraction failed. Check the AI service and retry.") from error
     finally:
         for upload in files:
             await upload.close()

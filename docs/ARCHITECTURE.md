@@ -8,7 +8,7 @@ Next.js frontend
        -> FastAPI Python service (internal key)
             -> Document parsing, chunking, E5 embeddings
             -> Existing RAG retrieval and Gemini question answering
-            -> Ollama requirement extraction
+            -> Local-first requirement assessment with Gemini review for uncertain chunks and relationships
 ```
 
 - Browser application data passes through the backend.
@@ -23,7 +23,7 @@ Next.js frontend
 - Neo4j receives an explicit, project-scoped graph snapshot on sync. Changes in MongoDB require another sync. The UI always reads the current MongoDB graph.
 - Python extraction supplies quality findings and suggested dependencies. TypeScript validates subsequent edits and checks dependencies before approval. Suggested links become graph relationships only after a reviewer saves and approves them.
 
-Requirement extraction sends document chunks to the configured local Ollama model. It extracts requirements, classifies them, assesses quality, and suggests improvements. Requests contain up to three source chunks with nearby context. Exact source quotes are verified in Python. Invalid responses split into smaller Ollama requests and may use separate extraction, classification and quality requests. A final request finds cross-chunk duplicates, conflicts and dependencies. Gemini remains in the RAG answer flow. Extraction logs include request and local token counts without source text. Project setup shows a lightweight Ollama model status and checks it again before extraction.
+Requirement extraction first uses conservative local rules for clear requirements, categories, explicit priorities and labelled statements. Uncertain chunks go to Gemini in batches of up to three. Invalid batches split, with separate extraction, classification and quality stages available for a difficult single chunk. Exact duplicates and explicit dependencies are checked locally. Similar or context-dependent relationship candidates may be sent for Gemini review. E5 helps nominate similar candidates only when the local model is already loaded. Source quotes are checked in Python. Extraction logs include local and review chunk counts, request counts and reported token usage without source text.
 
 Each chunk includes its section and up to 500 characters from adjacent chunks in the same document for reference resolution when sent for review. Extraction quotes must come from the target chunk. Relationship review includes each selected candidate's description, supporting quote, document, page and section to help identify links across batches.
 

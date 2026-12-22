@@ -1,8 +1,7 @@
 import { Router } from "express";
 import mongoose from "mongoose";
 import neo4jDriver from "../config/neo4j.js";
-import { getAiServiceHealth, getOllamaStatus } from "../services/ai-service.client.js";
-import { protect } from "../middleware/auth.middleware.js";
+import { getAiServiceHealth } from "../services/ai-service.client.js";
 
 const router = Router();
 
@@ -54,10 +53,6 @@ router.get("/ai-service", async (_req, res) => {
       message: error instanceof Error ? error.message : "AI service is unavailable"
     });
   }
-});
-
-router.get("/ollama", protect, async (_req, res) => {
-  res.json({ success: true, data: await getOllamaStatus() });
 });
 
 export default router;

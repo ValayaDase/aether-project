@@ -80,10 +80,6 @@ All RAG routes require a bearer token and project membership.
 
 FastAPI receives requests from the Node backend using the private service key. It forwards the user's bearer token to Node's protected chunk search, which checks project membership again.
 
-## Local model status
-
-`GET /health/ollama` requires the Aether bearer token and checks whether the configured Ollama server responds and has the selected model installed. The check lists model metadata only. It does not load or run inference.
-
 ## GitHub integration
 
 See [GitHub integration](GITHUB_INTEGRATION.md) for the installation, repository, branch and project connection endpoints.

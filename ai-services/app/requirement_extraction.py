@@ -1,16 +1,18 @@
 import re
 import logging
 import json
-import os
 from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import TypeVar
 
-import httpx
+from google.genai import types
 from pydantic import BaseModel
 
 from app.document_processing.chunker import chunk_text
 from app.document_processing.cleaner import clean_text
+from app.gemini_client import get_gemini_client
+from app.local_requirements import extract_local, local_relationships
+from app.embeddings.embedding_service import embeddings_if_loaded
 from app.schemas import (
     CandidateClassification,
     AssessedExtractionResponse,
@@ -32,10 +34,6 @@ usage: ContextVar[dict | None] = ContextVar("extraction_usage", default=None)
 
 
 class StructuredOutputError(RuntimeError):
-    pass
-
-
-class OllamaUnavailableError(RuntimeError):
     pass
 
 
@@ -62,36 +60,36 @@ def generate_structured(prompt: str, schema: type[T]) -> T:
     counters = usage.get()
     if counters is not None:
         counters["calls"] += 1
-    model = os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
-    base_url = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
-    timeout = float(os.getenv("OLLAMA_TIMEOUT_SECONDS", "300"))
-    schema_json = schema.model_json_schema(by_alias=True)
-    payload = {
-        "model": model,
-        "stream": False,
-        "format": schema_json,
-        "messages": [
-            {"role": "system", "content": "Return only JSON matching this schema: " + json.dumps(schema_json)},
-            {"role": "user", "content": prompt},
-        ],
-        "options": {"temperature": 0, "num_ctx": 16384, "num_predict": 8192},
-    }
     try:
-        response = httpx.post(base_url + "/api/chat", json=payload, timeout=timeout)
-        response.raise_for_status()
-    except httpx.HTTPError as error:
-        logger.error("Ollama request failed: schema=%s type=%s", schema.__name__, type(error).__name__)
-        raise OllamaUnavailableError("Ollama is unavailable or the configured model is missing") from error
+        response = get_gemini_client().models.generate_content(
+            model="gemini-2.5-flash",
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=schema,
+                temperature=0,
+                max_output_tokens=8192,
+            ),
+        )
+    except Exception as error:
+        logger.error("Gemini structured request failed: schema=%s type=%s code=%s",
+                     schema.__name__, type(error).__name__, getattr(error, "code", None))
+        raise
+
+    if counters is not None and response.usage_metadata:
+        metadata = response.usage_metadata
+        counters["input_tokens"] += getattr(metadata, "prompt_token_count", 0) or 0
+        counters["output_tokens"] += getattr(metadata, "candidates_token_count", 0) or 0
+        counters["thinking_tokens"] += getattr(metadata, "thoughts_token_count", 0) or 0
+
     try:
-        data = response.json()
-        if data.get("done_reason") == "length":
-            raise StructuredOutputError("Ollama output was truncated")
-        if counters is not None:
-            counters["input_tokens"] += data.get("prompt_eval_count", 0) or 0
-            counters["output_tokens"] += data.get("eval_count", 0) or 0
-        return schema.model_validate_json(data["message"]["content"])
-    except (ValueError, KeyError, TypeError) as error:
-        raise StructuredOutputError("Ollama returned invalid structured output") from error
+        if response.parsed is not None:
+            return schema.model_validate(response.parsed)
+        if not response.text:
+            raise StructuredOutputError("Gemini returned an empty structured response")
+        return schema.model_validate_json(response.text)
+    except ValueError as error:
+        raise StructuredOutputError("Gemini returned invalid structured output") from error
 
 def _section_blocks(text: str) -> list[tuple[str | None, str]]:
     """Split Markdown or numbered sections while keeping each source heading."""
@@ -250,7 +248,7 @@ CANDIDATES:
             if classification.candidate_id in expected:
                 classifications[classification.candidate_id] = classification
         if not expected.issubset(classifications.keys()):
-            raise RuntimeError("Ollama did not classify every extracted requirement")
+            raise RuntimeError("Gemini did not classify every extracted requirement")
     return classifications
 
 
@@ -278,7 +276,7 @@ REQUIREMENTS:
             if review.candidate_id in expected:
                 reviews[review.candidate_id] = review
         if not expected.issubset(reviews.keys()):
-            raise RuntimeError("Ollama did not assess every extracted requirement")
+            raise RuntimeError("Gemini did not assess every extracted requirement")
 
     return reviews
 
@@ -388,9 +386,27 @@ SOURCE CHUNKS:
     return assessed, statements
 
 
+def _source(chunk: SourceChunk) -> RequirementSource:
+    return RequirementSource(document_id=chunk.document_id, document_name=chunk.document_name,
+                             page=chunk.page, section=chunk.section)
+
+
+def _assessed_candidate(draft, source: RequirementSource, index: int):
+    candidate_id = f"CAND-{index:04d}"
+    candidate = RequirementCandidate(candidate_id, draft.description.strip(), draft.supporting_text.strip(), source)
+    classification = CandidateClassification(
+        candidate_id=candidate_id, requirement_type=draft.requirement_type,
+        primary_category=draft.primary_category, tags=draft.tags,
+        priority=draft.priority, confidence=draft.confidence,
+    )
+    review = CandidateQualityReview(candidate_id=candidate_id, quality=draft.quality, suggestions=draft.suggestions)
+    return candidate, classification, review
+
+
 def _extract_assessed(chunks: list[SourceChunk]):
     assessed = []
     statements = []
+    pending: list[SourceChunk] = []
 
     def process(batch: list[SourceChunk]):
         try:
@@ -406,20 +422,32 @@ def _extract_assessed(chunks: list[SourceChunk]):
             reviews = _analyze_quality(candidates)
             return [(c, classifications[c.candidate_id], reviews[c.candidate_id]) for c in candidates], other
 
-    batch: list[SourceChunk] = []
-    size = 0
-    for chunk in chunks:
-        if batch and (len(batch) >= 3 or size + len(chunk.text) > 7500):
-            items, other = process(batch)
+    def flush():
+        if pending:
+            items, other = process(pending)
             assessed.extend(items)
             statements.extend(other)
-            batch, size = [], 0
-        batch.append(chunk)
-        size += len(chunk.text)
-    if batch:
-        items, other = process(batch)
-        assessed.extend(items)
-        statements.extend(other)
+            pending.clear()
+
+    for chunk in chunks:
+        drafts, other, uncertain = extract_local(chunk.text, chunk.section)
+        if chunk.after and drafts and not chunk.text.rstrip().endswith((".", "!", "?")):
+            uncertain = True
+        counters = usage.get()
+        if counters is not None:
+            key = "review_chunks" if uncertain else "local_chunks"
+            counters[key] = counters.get(key, 0) + 1
+        if uncertain:
+            if pending and (len(pending) >= 3 or sum(len(c.text) for c in pending) + len(chunk.text) > 7500):
+                flush()
+            pending.append(chunk)
+            continue
+        flush()
+        source = _source(chunk)
+        assessed.extend(_assessed_candidate(draft, source, index + 1) for index, draft in enumerate(drafts))
+        statements.extend(OtherStatement(statement_type=kind, text=text, supporting_text=quote, source=source)
+                          for kind, text, quote in other)
+    flush()
 
     candidates, classifications, reviews = [], {}, {}
     for index, (candidate, classification, review) in enumerate(assessed, 1):
@@ -430,14 +458,29 @@ def _extract_assessed(chunks: list[SourceChunk]):
         reviews[candidate_id] = review.model_copy(update={"candidate_id": candidate_id})
     return candidates, statements, classifications, reviews
 
+
+def _relationships_with_review(candidates: list[RequirementCandidate]):
+    vectors = embeddings_if_loaded([c.description for c in candidates]) if 2 <= len(candidates) <= 200 else None
+    relationships, dependencies, uncertain = local_relationships(candidates, vectors)
+    if uncertain:
+        subset = [candidate for candidate in candidates if candidate.candidate_id in uncertain]
+        found, links = _analyze_relationships(subset)
+        relationships.extend(found)
+        dependencies.extend(links)
+    unique = {}
+    for item in relationships:
+        key = (item.issue_type, tuple(sorted(set(item.candidate_ids))))
+        unique.setdefault(key, item)
+    return list(unique.values()), dependencies
+
 def run_requirement_extraction(documents: list[dict]) -> RequirementExtractionResponse:
-    counters = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "source_chunks": 0}
+    counters = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "thinking_tokens": 0, "local_chunks": 0, "review_chunks": 0}
     token = usage.set(counters)
     try:
         return _run_requirement_extraction(documents)
     finally:
         usage.reset(token)
-        logger.info("Requirement extraction Ollama usage: %s", counters)
+        logger.info("Requirement extraction Gemini usage: %s", counters)
 
 
 def _run_requirement_extraction(documents: list[dict]) -> RequirementExtractionResponse:
@@ -454,7 +497,7 @@ def _run_requirement_extraction(documents: list[dict]) -> RequirementExtractionR
             chunks_processed=len(chunks),
         )
 
-    relationships, dependencies = _analyze_relationships(candidates)
+    relationships, dependencies = _relationships_with_review(candidates)
     requirement_ids = {
         candidate.candidate_id: f"REQ-{index:03d}"
         for index, candidate in enumerate(candidates, start=1)

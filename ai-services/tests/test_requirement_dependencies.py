@@ -3,11 +3,9 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-import httpx
-
 from app.document_processing.chunker import chunk_text
 from app.requirement_extraction import (
-    SourceChunk, RequirementCandidate, StructuredOutputError, OllamaUnavailableError,
+    SourceChunk, RequirementCandidate, StructuredOutputError,
     _extract_assessed, _make_source_chunks, _analyze_relationships,
     generate_structured, run_requirement_extraction, usage,
 )
@@ -51,29 +49,24 @@ class ExtractionTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 chunk_text("abc", chunk_size=2, overlap=2)
 
-    def test_ollama_structured_request_and_usage(self):
-        data = {"message": {"content": json.dumps({"processedChunkIds": [0], "candidates": [], "otherStatements": []})},
-                "prompt_eval_count": 10, "eval_count": 5}
-        response = httpx.Response(200, json=data, request=httpx.Request("POST", "http://localhost/api/chat"))
-        counters = {"calls": 0, "input_tokens": 0, "output_tokens": 0}
+    def test_gemini_structured_request_and_usage(self):
+        parsed = AssessedExtractionResponse(processedChunkIds=[0], candidates=[], otherStatements=[])
+        response = SimpleNamespace(parsed=parsed, text=None,
+            usage_metadata=SimpleNamespace(prompt_token_count=10, candidates_token_count=5, thoughts_token_count=0))
+        counters = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "thinking_tokens": 0}
         token = usage.set(counters)
         try:
-            with patch("app.requirement_extraction.httpx.post", return_value=response) as call:
+            client = SimpleNamespace(models=SimpleNamespace(generate_content=lambda **kwargs: response))
+            with patch("app.requirement_extraction.get_gemini_client", return_value=client) as call:
                 result = generate_structured("Extract", AssessedExtractionResponse)
         finally:
             usage.reset(token)
         self.assertEqual(result.processed_chunk_ids, [0])
-        self.assertTrue(call.call_args.args[0].endswith("/api/chat"))
-        self.assertIn("properties", call.call_args.kwargs["json"]["format"])
-        self.assertEqual(counters, {"calls": 1, "input_tokens": 10, "output_tokens": 5})
-
-    def test_ollama_unavailable_does_not_call_gemini(self):
-        with patch("app.requirement_extraction.httpx.post", side_effect=httpx.ConnectError("offline")):
-            with self.assertRaises(OllamaUnavailableError):
-                generate_structured("Extract", AssessedExtractionResponse)
+        call.assert_called_once()
+        self.assertEqual(counters, {"calls": 1, "input_tokens": 10, "output_tokens": 5, "thinking_tokens": 0})
 
     def test_batches_and_verifies_source_evidence(self):
-        chunks = [SourceChunk(f"Users must access item {i}.", "doc", "spec", i, None) for i in range(4)]
+        chunks = [SourceChunk(f"The above process must finish quickly. item {i}", "doc", "spec", i, None) for i in range(4)]
         quality = RequirementQuality(
             clarity="Clear", completeness="Complete", ambiguity="None", testability="Testable",
             atomicity="Atomic", consistency="Consistent", verifiability="Verifiable", acceptance_criteria="Present",
@@ -97,7 +90,7 @@ class ExtractionTests(unittest.TestCase):
         self.assertEqual(statements, [])
 
     def test_invalid_batch_splits_but_provider_errors_propagate(self):
-        chunks = [SourceChunk("Users must log in.", "doc", "spec", None, None) for _ in range(2)]
+        chunks = [SourceChunk("The above process must finish quickly.", "doc", "spec", None, None) for _ in range(2)]
         def assess(batch):
             if len(batch) > 1:
                 raise StructuredOutputError("Incomplete")
@@ -105,8 +98,8 @@ class ExtractionTests(unittest.TestCase):
         with patch("app.requirement_extraction._assess_batch", side_effect=assess) as call:
             self.assertEqual(_extract_assessed(chunks), ([], [], {}, {}))
             self.assertEqual(call.call_count, 3)
-        with patch("app.requirement_extraction._assess_batch", side_effect=OllamaUnavailableError("offline")):
-            with self.assertRaises(OllamaUnavailableError):
+        with patch("app.requirement_extraction._assess_batch", side_effect=RuntimeError("provider error")):
+            with self.assertRaises(RuntimeError):
                 _extract_assessed(chunks)
 
     def test_dependencies_remain_pending_for_review(self):
@@ -123,7 +116,7 @@ class ExtractionTests(unittest.TestCase):
             patch("app.requirement_extraction._make_source_chunks", return_value=[]),
             patch("app.requirement_extraction._extract_assessed", return_value=(
                 candidates, [], {"a": classification, "b": classification}, {"a": review, "b": review})),
-            patch("app.requirement_extraction._analyze_relationships", return_value=(
+            patch("app.requirement_extraction._relationships_with_review", return_value=(
                 [], [CandidateDependency(source_id="a", target_id="b")])),
         ):
             result = run_requirement_extraction([])
