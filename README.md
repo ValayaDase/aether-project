@@ -4,7 +4,7 @@ Aether is split into three services:
 
 - `frontend/` — Next.js and React UI written in JavaScript.
 - `backend/` — Express API written in TypeScript for authentication, project access, document CRUD, and persistence.
-- `ai-services/` — Python/FastAPI for Gemini-based requirement extraction and the existing RAG helper modules.
+- `ai-services/` — Python/FastAPI for local Ollama requirement extraction, embeddings, and Gemini-powered RAG answers.
 
 ## Current status
 
@@ -21,7 +21,8 @@ Run `cd backend; npm test` for the validation and graph rule tests.
 - Node.js 20.9 or newer
 - MongoDB connection string
 - Python 3.10 or newer
-- Gemini API key to run AI extraction
+- Ollama with `qwen2.5:3b` for requirement extraction
+- Gemini API key for RAG answers
 - Neo4j settings are required by backend environment validation. A live Neo4j connection is needed for graph sync.
 
 ## Run locally
@@ -48,7 +49,7 @@ Copy-Item .env.example .env # edit with real values; keep it private
 python -m app.main
 ```
 
-Set `GEMINI_API_KEY` and the shared `AI_INTERNAL_API_KEY` in `ai-services/.env`.
+Set `GEMINI_API_KEY` for RAG answers and the shared `AI_INTERNAL_API_KEY` in `ai-services/.env`. Install Ollama, run `ollama pull qwen2.5:3b`, and make its API available at `http://127.0.0.1:11434`. Configure `OLLAMA_BASE_URL` and `OLLAMA_MODEL` if the server or model differs.
 
 ### Frontend
 
@@ -66,3 +67,7 @@ Open `http://localhost:3000`, create an account and a project, upload documents 
 Set the Atlas URI in `backend/.env`, then run `cd backend; npm run setup:vector-index`. This creates or updates `document_chunks_vector_index` on the `documentchunks` collection, waits until Atlas reports it ready, and uses the definition in [docs/document_chunks.vector-index.json](docs/document_chunks.vector-index.json). That definition declares the 384-dimensional `embedding` vector and `projectId` and `generation` filter fields. MongoDB requires those filter fields in the index for the current query ([driver index docs](https://www.mongodb.com/docs/drivers/node/current/indexes/), [Vector Search query docs](https://www.mongodb.com/docs/vector-search/query/aggregation-stages/vector-search-stage/)).
 
 See [the API contract](docs/API_CONTRACT.md), [implementation status](docs/IMPLEMENTATION_PLAN.md), and [file guide](docs/FILE_GUIDE.md).
+
+## GitHub codebase connections
+
+Project owners and admins can connect a GitHub repository and branch from the project page. The integration uses a GitHub App and Octokit. See [GitHub setup, API and testing](docs/GITHUB_INTEGRATION.md). GitHub configuration is optional.

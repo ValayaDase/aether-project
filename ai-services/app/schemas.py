@@ -49,23 +49,6 @@ class RagAskResponse(AetherModel):
     sources: list[RagSource]
 
 
-class ClarificationRequest(AetherModel):
-    projectName: str = Field(min_length=1, max_length=100)
-    projectDescription: str = Field(default="", max_length=2000)
-    requirements: list[dict[str, str]] = Field(default_factory=list, max_length=100)
-    existingClarifications: list[dict[str, str]] = Field(default_factory=list, max_length=10)
-
-
-class ClarificationQuestion(AetherModel):
-    question: str = Field(min_length=1, max_length=500)
-    rationale: str = Field(min_length=1, max_length=500)
-    relatedRequirementIds: list[str] = Field(default_factory=list)
-
-
-class ClarificationResponse(AetherModel):
-    questions: list[ClarificationQuestion] = Field(default_factory=list, max_length=5)
-
-
 class RequirementType(str, Enum):
     FUNCTIONAL = "Functional"
     NON_FUNCTIONAL = "Non-Functional"
@@ -150,7 +133,7 @@ class RequirementExtractionResponse(AetherModel):
     chunks_processed: int = Field(alias="chunksProcessed")
 
 
-# Gemini schemas used by the separate extraction, classification, and quality stages.
+# Schemas used by the extraction fallback stages.
 class RequirementCandidateDraft(AetherModel):
     description: str
     supporting_text: str = Field(alias="supportingText")
@@ -186,6 +169,27 @@ class CandidateQualityReview(AetherModel):
     suggestions: list[str]
 
 
+class AssessedCandidateDraft(RequirementCandidateDraft):
+    chunk_id: int = Field(alias="chunkId")
+    requirement_type: RequirementType = Field(alias="requirementType")
+    primary_category: RequirementCategory = Field(alias="primaryCategory")
+    tags: list[str]
+    priority: RequirementPriority
+    confidence: float = Field(ge=0, le=1)
+    quality: RequirementQuality
+    suggestions: list[str]
+
+
+class ChunkStatementDraft(OtherStatementDraft):
+    chunk_id: int = Field(alias="chunkId")
+
+
+class AssessedExtractionResponse(AetherModel):
+    processed_chunk_ids: list[int] = Field(alias="processedChunkIds")
+    candidates: list[AssessedCandidateDraft]
+    other_statements: list[ChunkStatementDraft] = Field(alias="otherStatements")
+
+
 class CandidateRelationship(AetherModel):
     issue_type: Literal["Duplicate", "Potential Conflict"] = Field(alias="issueType")
     candidate_ids: list[str] = Field(alias="candidateIds", min_length=2)
@@ -195,7 +199,6 @@ class CandidateRelationship(AetherModel):
 
 class QualityAnalysisResponse(AetherModel):
     reviews: list[CandidateQualityReview]
-    relationships: list[CandidateRelationship]
 
 
 class CandidateDependency(AetherModel):

@@ -5,6 +5,7 @@ import json
 import logging
 import tempfile
 from pathlib import Path
+from typing import Literal
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
@@ -16,8 +17,6 @@ from app.embeddings.embedding_service import generate_embeddings
 from app.document_processing.chunker import chunk_text
 from app.schemas import (
     DocumentIndexResponse,
-    ClarificationRequest,
-    ClarificationResponse,
     EchoRequest,
     EchoResponse,
     IndexedChunk,
@@ -25,8 +24,7 @@ from app.schemas import (
     RagAskResponse,
     RequirementExtractionResponse,
 )
-from app.requirement_extraction import run_requirement_extraction
-from app.requirement_extraction import generate_structured
+from app.requirement_extraction import run_requirement_extraction, OllamaUnavailableError
 
 load_dotenv()
 
@@ -44,9 +42,42 @@ def require_internal_key(value: str | None) -> None:
         raise HTTPException(status_code=401, detail="Invalid internal service key")
 
 
+class EmbeddingRequest(BaseModel):
+    texts: list[str] = Field(min_length=1, max_length=64)
+    task: Literal["query", "passage"]
+
+
+@app.post("/embeddings")
+async def embeddings(request: EmbeddingRequest, x_ai_internal_key: str | None = Header(default=None)):
+    require_internal_key(x_ai_internal_key)
+    if any(len(text) > 1000 or not text.strip() for text in request.texts):
+        raise HTTPException(status_code=400, detail="Texts must contain 1 to 1000 characters")
+    try:
+        vectors = await asyncio.to_thread(generate_embeddings, request.texts, request.task)
+        return {"vectors": vectors}
+    except Exception as error:
+        raise HTTPException(status_code=503, detail="Embedding service unavailable") from error
+
+
 @app.get("/health")
 def health_check():
     return {"success": True, "service": service_name, "status": "running"}
+
+
+@app.get("/ollama/status")
+async def ollama_status(x_ai_internal_key: str | None = Header(default=None)):
+    require_internal_key(x_ai_internal_key)
+    base_url = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
+    model = os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
+    try:
+        async with httpx.AsyncClient(timeout=2.5) as client:
+            response = await client.get(base_url + "/api/tags")
+            response.raise_for_status()
+            models = response.json().get("models", [])
+        available = any(item.get("name") == model or item.get("model") == model for item in models)
+        return {"status": "ready" if available else "model_missing", "model": model}
+    except httpx.HTTPError:
+        return {"status": "unavailable", "model": model}
 
 
 @app.post("/echo", response_model=EchoResponse)
@@ -96,6 +127,8 @@ async def extract_requirements(
         return await asyncio.to_thread(run_requirement_extraction, parsed_documents)
     except HTTPException:
         raise
+    except OllamaUnavailableError as error:
+        raise HTTPException(status_code=503, detail="Ollama is unavailable or its model is missing. Check Ollama and retry.") from error
     except (ValueError, OSError) as error:
         raise HTTPException(status_code=400, detail="One or more documents could not be parsed") from error
     except Exception as error:
@@ -105,39 +138,10 @@ async def extract_requirements(
             type(error).__name__,
             getattr(error, "code", None),
         )
-        if getattr(error, "code", None) == 429:
-            raise HTTPException(
-                status_code=429,
-                detail="Gemini rate limit or quota exceeded. Check AI Studio usage and retry later.",
-            ) from error
-        raise HTTPException(status_code=502, detail="Requirement extraction failed") from error
+        raise HTTPException(status_code=502, detail="Requirement extraction failed. Check the Ollama response and retry.") from error
     finally:
         for upload in files:
             await upload.close()
-
-
-@app.post("/requirements/clarify", response_model=ClarificationResponse)
-async def clarify_project_requirements(
-    request: ClarificationRequest,
-    x_ai_internal_key: str | None = Header(default=None),
-):
-    require_internal_key(x_ai_internal_key)
-    prompt = f"""Review this project context and identify only the most important missing information a software team would need before beginning implementation.
-Ask no more than five clear questions. Do not ask for information already stated in the description, requirements, or prior answers. If the context is sufficient, return an empty questions list.
-Questions must be specific to this project. Focus on missing user roles, expected outcomes, important workflows, boundaries, constraints, or success criteria only when the supplied evidence leaves them unclear. Do not invent project facts or turn every detail into a question.
-Keep each question short. Explain why its answer matters. Use only requirement IDs included below when linking a question.
-
-PROJECT NAME: {request.projectName}
-PROJECT DESCRIPTION: {request.projectDescription or "No description provided"}
-REQUIREMENTS:
-{request.requirements}
-PREVIOUS ANSWERS:
-{request.existingClarifications}
-"""
-    try:
-        return await asyncio.to_thread(generate_structured, prompt, ClarificationResponse)
-    except Exception as error:
-        raise HTTPException(status_code=502, detail="Project clarification could not be generated") from error
 
 
 @app.post("/documents/chunk", response_model=DocumentIndexResponse)

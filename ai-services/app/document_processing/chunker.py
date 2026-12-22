@@ -8,6 +8,8 @@ def chunk_text(
     chunk_size: int = 500,
     overlap: int = 50
 ) -> list[str]:
+    if chunk_size <= 0 or overlap < 0 or overlap >= chunk_size:
+        raise ValueError("Overlap must be smaller than the positive chunk size")
 
     # Step 1: Clean the text
     text = clean_text(text)
@@ -32,6 +34,8 @@ def chunk_text(
 
         chunks.append(chunk)
 
+        if end >= len(tokens):
+            break
         start = end - overlap
 
     return chunks

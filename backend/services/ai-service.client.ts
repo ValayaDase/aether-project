@@ -2,8 +2,33 @@ import { HttpError } from "../utils/http-error.js";
 
 const AI_SERVICE_URL = process.env.AI_SERVICE_URL || "http://localhost:8000";
 const timeoutMs = Number(process.env.AI_SERVICE_TIMEOUT_MS || 5000);
-const extractionTimeoutMs = Number(process.env.AI_REQUIREMENT_TIMEOUT_MS || 180000);
+const extractionTimeoutMs = Number(process.env.AI_REQUIREMENT_TIMEOUT_MS || 1800000);
 const ragTimeoutMs = Number(process.env.AI_RAG_TIMEOUT_MS || 180000);
+
+export async function requestEmbeddings(texts: string[], task: "query" | "passage", timeout = ragTimeoutMs) {
+  const key = process.env.AI_INTERNAL_API_KEY;
+  if (!key) throw new HttpError(503, "AI service internal key is not configured");
+  const vectors: number[][] = [];
+  try {
+    for (let i = 0; i < texts.length; i += 64) {
+      const response = await fetch(`${AI_SERVICE_URL}/embeddings`, {
+        method: "POST", headers: { "Content-Type": "application/json", "X-AI-Internal-Key": key },
+        body: JSON.stringify({ texts: texts.slice(i, i + 64), task }),
+        signal: AbortSignal.timeout(timeout)
+      });
+      if (!response.ok) throw new Error("Embedding request failed");
+      const result = await response.json() as { vectors: number[][] };
+      if (!Array.isArray(result.vectors) || result.vectors.length !== Math.min(64, texts.length - i) ||
+        result.vectors.some((v) => !Array.isArray(v) || !v.length || v.some((n) => !Number.isFinite(n)))) {
+        throw new Error("Invalid embedding response");
+      }
+      vectors.push(...result.vectors);
+    }
+    return vectors;
+  } catch {
+    throw new HttpError(503, "E5 embeddings are unavailable. Check the AI service and retry.");
+  }
+}
 
 export async function getAiServiceHealth() {
   try {
@@ -18,6 +43,21 @@ export async function getAiServiceHealth() {
   }
 }
 
+export async function getOllamaStatus() {
+  const key = process.env.AI_INTERNAL_API_KEY;
+  if (!key) return { status: "unavailable", model: "Configured model" };
+  try {
+    const response = await fetch(`${AI_SERVICE_URL}/ollama/status`, {
+      headers: { "X-AI-Internal-Key": key },
+      signal: AbortSignal.timeout(3500)
+    });
+    if (!response.ok) return { status: "unavailable", model: "Configured model" };
+    return await response.json() as { status: string; model: string };
+  } catch {
+    return { status: "unavailable", model: "Configured model" };
+  }
+}
+
 export async function requestRequirementExtraction(form: FormData) {
   const internalKey = process.env.AI_INTERNAL_API_KEY;
   if (!internalKey) throw new Error("AI service internal key is not configured");
@@ -27,9 +67,10 @@ export async function requestRequirementExtraction(form: FormData) {
     body: form,
     signal: AbortSignal.timeout(extractionTimeoutMs)
   });
-  if (response.status === 429) {
-    throw new HttpError(429, "Gemini rate limit or quota exceeded. Check AI Studio usage and retry later.");
+  if (response.status === 503) {
+    throw new HttpError(503, "Ollama is unavailable or its model is missing. Check Ollama and retry.");
   }
+  if (response.status === 502) throw new HttpError(502, "Ollama could not finish extraction. Check the model and retry.");
   if (!response.ok) throw new Error(`AI service returned status ${response.status}`);
   return await response.json() as unknown;
 }
@@ -62,24 +103,6 @@ export async function requestRagAnswer(
     },
     body: JSON.stringify(data),
     signal: AbortSignal.timeout(ragTimeoutMs)
-  });
-  if (!response.ok) throw new Error(`AI service returned status ${response.status}`);
-  return await response.json() as unknown;
-}
-
-export async function requestProjectClarifications(data: {
-  projectName: string;
-  projectDescription: string;
-  requirements: Array<{ requirementId: string; description: string; primaryCategory: string }>;
-  existingClarifications: Array<{ question: string; answer: string }>;
-}) {
-  const internalKey = process.env.AI_INTERNAL_API_KEY;
-  if (!internalKey) throw new Error("AI service internal key is not configured");
-  const response = await fetch(`${AI_SERVICE_URL}/requirements/clarify`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-AI-Internal-Key": internalKey },
-    body: JSON.stringify(data),
-    signal: AbortSignal.timeout(extractionTimeoutMs)
   });
   if (!response.ok) throw new Error(`AI service returned status ${response.status}`);
   return await response.json() as unknown;

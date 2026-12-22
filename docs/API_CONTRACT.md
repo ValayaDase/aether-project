@@ -79,3 +79,15 @@ All RAG routes require a bearer token and project membership.
 - `POST /projects/:projectId/rag/ask` — JSON `{ "question": "..." }`; searches active indexed document chunks and returns a grounded answer with source snippets, document IDs, chunk numbers, and similarity scores.
 
 FastAPI receives requests from the Node backend using the private service key. It forwards the user's bearer token to Node's protected chunk search, which checks project membership again.
+
+## Local model status
+
+`GET /health/ollama` requires the Aether bearer token and checks whether the configured Ollama server responds and has the selected model installed. The check lists model metadata only. It does not load or run inference.
+
+## GitHub integration
+
+See [GitHub integration](GITHUB_INTEGRATION.md) for the installation, repository, branch and project connection endpoints.
+
+## Codebase analysis API
+
+All routes require a bearer token and project membership. Analysis and trace suggestions require an owner or admin. Under `/api/github/codebase/:projectId`, POST `/analyze` starts or rechecks a job, GET `/status` returns progress and findings, GET `/revision` checks the latest commit, GET `/graph` returns a filtered graph page, and POST `/traces` suggests intent links. Graph query parameters are `search`, `kind`, `type` and `focus`. See [GitHub integration](GITHUB_INTEGRATION.md).

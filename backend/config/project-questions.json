@@ -1,0 +1,302 @@
+[
+  {
+    "key": "outcome",
+    "question": "What problem should {project} solve, and what outcome would make it successful?",
+    "rationale": "Defines the purpose and success criteria.",
+    "priority": 5,
+    "triggers": [],
+    "evidence": [
+      "\\b(problem|goal|purpose|objective|success|aim|solve|reduce|improve|enable)\\b.{12,}",
+      "\\b(to|helps?|allows?)\\s+\\w+\\s+(manage|track|book|find|order|learn|monitor|create)\\b"
+    ]
+  },
+  {
+    "key": "roles",
+    "question": "Who will use {project}, and what can each user role do?",
+    "rationale": "Clarifies actors and responsibilities.",
+    "priority": 5,
+    "triggers": [],
+    "evidence": [
+      "\\b(roles? (are|include)|users? (are|include|such as))\\b.{5,}",
+      "\\b(admin|manager|staff|customer|student|teacher|operator|member|buyer)s?\\b.{0,90}\\b(admin|manager|staff|customer|student|teacher|operator|member|buyer)s?\\b"
+    ]
+  },
+  {
+    "key": "workflow",
+    "question": "What are the main steps in the primary workflow, from start to finish?",
+    "rationale": "Defines the core user journey.",
+    "priority": 5,
+    "triggers": [],
+    "evidence": [
+      "\\b(first|starts? by|initially)\\b.{5,160}\\b(then|next|finally|after)\\b",
+      "\\b(submit|place|create|book|request)s?\\b.{3,100}\\b(approve|confirm|process|complete|deliver|cancel|receive|pay|payment)s?\\b"
+    ]
+  },
+  {
+    "key": "data",
+    "question": "What information must the system store, and who owns or updates it?",
+    "rationale": "Identifies the main data and ownership.",
+    "priority": 4,
+    "triggers": [],
+    "evidence": [
+      "\\b(store|save|record|persist|maintain)s?\\b.{4,90}\\b(user|order|booking|product|item|record|profile|transaction|document|result|inventory)s?\\b",
+      "\\b(user|order|booking|product|patient|student|document|transaction)s?\\b.{0,50}\\b(stored|saved|recorded|updated|deleted)\\b"
+    ]
+  },
+  {
+    "key": "access",
+    "question": "Which actions or records should be restricted to specific roles?",
+    "rationale": "Prevents accidental access to sensitive actions.",
+    "priority": 4,
+    "triggers": [
+      "\\b(admin|role|permission|staff|account|private|sensitive|access|login|user)s?\\b"
+    ],
+    "evidence": [
+      "\\b(only|restrict|permission|authorized|role.based|access control)\\b.{4,100}\\b(admin|staff|owner|user|role|record|approve|manage|view|edit)s?\\b",
+      "\\b(admin|owner|staff)s?\\b.{0,25}\\b(only|can approve|can manage|can delete)\\b"
+    ]
+  },
+  {
+    "key": "authentication",
+    "question": "How should users sign in, and how should account recovery work?",
+    "rationale": "Defines access and recovery expectations.",
+    "priority": 4,
+    "triggers": [
+      "\\b(login|log.in|sign.in|sign.up|register|account|authentication|authenticate|password|jwt|oauth)\\b"
+    ],
+    "evidence": [
+      "\\b(login|sign.in|authentication|authenticate|sign.in)\\b.{0,50}\\b(email|password|otp|jwt|oauth|sso|google|passkey|phone)\\b",
+      "\\b(email|password|otp|jwt|oauth|sso|passkey)\\b.{0,35}\\b(login|sign.in|authentication|authenticate|reset)\\b"
+    ]
+  },
+  {
+    "key": "errors",
+    "question": "What should happen when the main workflow fails or receives invalid input?",
+    "rationale": "Defines failure handling.",
+    "priority": 3,
+    "triggers": [],
+    "evidence": [
+      "\\b(if|when|on)\\b.{0,45}\\b(fail|invalid|error|unavailable|timeout|duplicate)s?\\b.{4,100}\\b(show|return|retry|reject|notify|log|prevent|cancel|display)\\b"
+    ]
+  },
+  {
+    "key": "success_metric",
+    "question": "What measurable target will show that the project meets its goals?",
+    "rationale": "Makes acceptance and evaluation measurable.",
+    "priority": 3,
+    "triggers": [],
+    "evidence": [
+      "\\b(success|target|at least|within|under|less than|no more than)\\b.{0,40}\\d+\\s*(%|ms|seconds?|minutes?|hours?|users?|requests?)",
+      "\\b(kpi|success metric|acceptance criteria)\\b.{5,}"
+    ]
+  },
+  {
+    "key": "scale",
+    "question": "What traffic, data volume, or response-time targets should the system support?",
+    "rationale": "Establishes capacity and performance needs.",
+    "priority": 3,
+    "triggers": [
+      "\\b(scale|scalab|performance|real.time|high traffic|response time|concurrent|large.scale)"
+    ],
+    "evidence": [
+      "\\b\\d+\\s*(concurrent users|requests per second|rps|ms|milliseconds|seconds|users per day|records per day)\\b"
+    ]
+  },
+  {
+    "key": "privacy",
+    "question": "What sensitive data is collected, and how long should it be retained?",
+    "rationale": "Clarifies privacy and retention boundaries.",
+    "priority": 5,
+    "triggers": [
+      "\\b(personal|sensitive|patient|medical|payment|financial|private|privacy|pii|health|student)\\b"
+    ],
+    "evidence": [
+      "\\b(retain|retention|delete|remove|purge|encrypt|consent)\\b.{4,85}\\b(day|month|year|data|record|information|personal|sensitive|consent)s?\\b",
+      "\\b(data|records?)\\b.{0,35}\\b(retained|deleted|encrypted|anonymized)\\b"
+    ]
+  },
+  {
+    "key": "integration",
+    "question": "Which external systems must be integrated, and what data moves between them?",
+    "rationale": "Identifies external dependencies and data exchange.",
+    "priority": 4,
+    "triggers": [
+      "\\b(integrat\\w*|third.party|external api|webhook|payment gateway|external system)\\b"
+    ],
+    "evidence": [
+      "\\b(integrat\\w*|connect\\w*|sync\\w*|webhook)\\b.{5,80}\\b(stripe|paypal|sap|salesforce|api|gateway|system|service|provider)\\b"
+    ]
+  },
+  {
+    "key": "payments",
+    "question": "Which payment methods should be supported?",
+    "rationale": "Clarifies payment handling.",
+    "priority": 5,
+    "triggers": [
+      "\\b(payment|pay|checkout|billing|refund|purchase|paid)\\b"
+    ],
+    "evidence": [
+      "\\b(payment|pay|checkout|billing)\\b.{0,45}\\b(cash|card|upi|stripe|paypal|wallet|bank|credit|debit)\\b",
+      "\\b(cash|card|upi|stripe|paypal|wallet|bank)\\b.{0,35}\\b(payment|pay|checkout)\\b"
+    ]
+  },
+  {
+    "key": "refunds",
+    "question": "When can a payment be cancelled or refunded, and who approves it?",
+    "rationale": "Defines financial reversal rules.",
+    "priority": 4,
+    "triggers": [
+      "\\b(refund|cancel\\w*|payment|purchase)\\b"
+    ],
+    "evidence": [
+      "\\b(refund|cancel\\w*)\\b.{4,70}\\b(within|before|after|only|approve|days?|hours?|admin|policy)\\b"
+    ]
+  },
+  {
+    "key": "booking",
+    "question": "How are reservations or bookings confirmed, changed, and cancelled?",
+    "rationale": "Defines the booking lifecycle.",
+    "priority": 5,
+    "triggers": [
+      "\\b(book(?:ing|ings|ed)|reserv\\w*|appointment|schedule|slot)s?\\b"
+    ],
+    "evidence": [
+      "\\b(book(?:ing|ings|ed)|reserv\\w*|appointment|slot)s?\\b.{0,55}\\b(confirm\\w*|cancel\\w*|reschedul\\w*|approv\\w*)\\b"
+    ]
+  },
+  {
+    "key": "availability",
+    "question": "How should availability and simultaneous bookings be handled?",
+    "rationale": "Prevents overbooking.",
+    "priority": 4,
+    "triggers": [
+      "\\b(book(?:ing|ings|ed)|reserv\\w*|appointment|availability|slot)s?\\b"
+    ],
+    "evidence": [
+      "\\b(prevent|reject|check|lock|avoid|reserve)\\b.{0,45}\\b(double.booking|overbook(?:ing|ings|ed)|availability|available|conflict|slot)s?\\b"
+    ]
+  },
+  {
+    "key": "inventory",
+    "question": "When should stock levels change, and what happens when stock is low?",
+    "rationale": "Defines inventory rules.",
+    "priority": 4,
+    "triggers": [
+      "\\b(inventory|stock|warehouse|restock|quantity|ingredient)s?\\b"
+    ],
+    "evidence": [
+      "\\b(stock|inventory|quantity)\\b.{0,45}\\b(decrease|increase|deduct|update|threshold|alert|reorder)s?\\b",
+      "\\b(deduct|update|alert|reorder)\\b.{0,40}\\b(stock|inventory)\\b"
+    ]
+  },
+  {
+    "key": "orders",
+    "question": "What statuses can an order have, and who can change each status?",
+    "rationale": "Clarifies order processing.",
+    "priority": 5,
+    "triggers": [
+      "\\b(order|orders|checkout|cart)\\b"
+    ],
+    "evidence": [
+      "(?=.*\\b(order|orders)\\b)(?=.*\\b(pending|confirmed|preparing|shipped|delivered|cancelled|canceled)\\b)(?=.*\\b(admin|staff|manager|customer|operator|system)\\b).+"
+    ]
+  },
+  {
+    "key": "delivery",
+    "question": "How are delivery areas, fees, and delivery completion determined?",
+    "rationale": "Defines fulfilment rules.",
+    "priority": 4,
+    "triggers": [
+      "\\b(delivery|shipping|courier|dispatch|fulfil\\w*|fulfill\\w*)\\b"
+    ],
+    "evidence": [
+      "\\b(delivery|shipping)\\b.{0,45}\\b(fee|charge|radius|area|zone|distance|completed)\\b"
+    ]
+  },
+  {
+    "key": "notifications",
+    "question": "Which events should send notifications, and through which channels?",
+    "rationale": "Defines notification triggers and recipients.",
+    "priority": 3,
+    "triggers": [
+      "\\b(notif\\w*|alert\\w*|email|sms|reminder\\w*)\\b"
+    ],
+    "evidence": [
+      "\\b(notif\\w*|alert\\w*|reminder\\w*)\\b.{0,55}\\b(email|sms|push|when|on|via)\\b",
+      "\\b(email|sms|push)\\b.{0,40}\\b(order|booking|alert|notif\\w*|reminder)\\b"
+    ]
+  },
+  {
+    "key": "reporting",
+    "question": "Which reports or metrics are needed, and who uses them?",
+    "rationale": "Defines reporting outputs.",
+    "priority": 3,
+    "triggers": [
+      "\\b(report\\w*|dashboard|analytics|metrics|statistics)\\b"
+    ],
+    "evidence": [
+      "\\b(report\\w*|dashboard|analytics|metrics)\\b.{5,65}\\b(revenue|sales|usage|orders|attendance|performance|daily|monthly|weekly|customers)\\b"
+    ]
+  },
+  {
+    "key": "content",
+    "question": "Who creates, reviews, and publishes content, and how are revisions handled?",
+    "rationale": "Clarifies content lifecycle.",
+    "priority": 4,
+    "triggers": [
+      "\\b(content|publish\\w*|article|blog|cms|editor)s?\\b"
+    ],
+    "evidence": [
+      "\\b(content|article|draft|post)s?\\b.{4,60}\\b(review|approv\\w*|publish\\w*|edit\\w*)\\b"
+    ]
+  },
+  {
+    "key": "learning",
+    "question": "How should learning progress and assessment results be recorded?",
+    "rationale": "Defines learning outcomes and assessment.",
+    "priority": 4,
+    "triggers": [
+      "\\b(learning|student|course|quiz|assessment|education|teacher)s?\\b"
+    ],
+    "evidence": [
+      "\\b(progress|score|assessment|quiz)\\b.{4,60}\\b(record\\w*|store\\w*|track\\w*|pass|grade|percent)\\b"
+    ]
+  },
+  {
+    "key": "approvals",
+    "question": "Which requests need approval, and what happens if they are rejected?",
+    "rationale": "Defines approval rules.",
+    "priority": 4,
+    "triggers": [
+      "\\b(approv\\w*|request|review|workflow)s?\\b"
+    ],
+    "evidence": [
+      "\\b(approv\\w*|reject\\w*)\\b.{4,65}\\b(manager|admin|owner|reviewer|reason|request|staff)\\b",
+      "\\b(manager|admin|owner|reviewer)\\b.{3,50}\\b(approv\\w*|reject\\w*)\\b"
+    ]
+  },
+  {
+    "key": "devices",
+    "question": "Which devices or sensors provide data, and how should missing readings be handled?",
+    "rationale": "Clarifies device inputs and failure behavior.",
+    "priority": 4,
+    "triggers": [
+      "\\b(sensor|iot|device|telemetry|hardware)s?\\b"
+    ],
+    "evidence": [
+      "\\b(sensor|device|telemetry)s?\\b.{4,70}\\b(read\\w*|send\\w*|collect\\w*|interval|offline|missing)\\b"
+    ]
+  },
+  {
+    "key": "technology",
+    "question": "Are there any required platforms, technologies, or deployment constraints?",
+    "rationale": "Captures explicit technical constraints.",
+    "priority": 2,
+    "triggers": [
+      "\\b(technology|platform|deploy\\w*|stack|hosting|constraint)s?\\b"
+    ],
+    "evidence": [
+      "\\b(use|uses|using|must|built with|deploy\\w* on)\\b.{0,40}\\b(react|next\\.?js|node\\.?js|python|java|mongodb|postgres\\w*|mysql|aws|azure|gcp|docker)\\b"
+    ]
+  }
+]

@@ -495,3 +495,36 @@ input:focus { border-color: #68a494 !important; box-shadow: 0 0 0 3px #498a7419;
   .topbar-center { gap: 3px; }
   .topbar-center .topbar-link { padding: 9px 8px; font-size: 10px; }
 }
+
+/* Codebase integration */
+.codebase-card { border-color: #dce6ee; color: #23384a; }
+.codebase-card .eyebrow { color: #54738b; }
+.codebase-card .card-heading h2 { display: flex; align-items: center; gap: 9px; }
+.codebase-actions { display: flex; flex-wrap: wrap; gap: 9px; margin: 14px 0; }
+.codebase-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 14px; margin: 18px 0; }
+.codebase-meta div { padding: 12px; border: 1px solid #dce6ee; border-radius: 10px; background: #f5f8fb; }
+.codebase-meta dt, .repo-item small { color: #60778b; font-size: 12px; }
+.codebase-meta dd { margin: 5px 0 0; overflow-wrap: anywhere; font-size: 14px; font-weight: 700; }
+.codebase-meta a { color: #315e82; text-decoration: underline; }
+.repo-selector { display: grid; gap: 12px; margin-top: 16px; padding: 18px; border: 1px solid #dce6ee; border-radius: 12px; background: #f5f8fb; }
+.repo-selector h3 { margin: 0; }
+.repo-selector input, .branch-picker select { width: 100%; padding: 11px; border: 1px solid #cad9e4; border-radius: 8px; background: white; color: #23384a; }
+.repo-list { display: grid; gap: 7px; max-height: 320px; overflow: auto; }
+.repo-item { display: grid; gap: 5px; padding: 12px; text-align: left; border: 1px solid #dce6ee; border-radius: 9px; background: white; color: #23384a; }
+.repo-item.chosen { border-color: #557d9d; box-shadow: 0 0 0 2px #557d9d25; }
+.branch-picker, .branch-picker label { display: grid; gap: 10px; }
+.branch-picker label { font-size: 13px; font-weight: 700; }
+
+.codebase-intelligence { margin-top: 20px; }
+.codebase-intelligence h2, .codebase-intelligence h3 { color: var(--ink, #173c35); }
+.codebase-summary, .codebase-explorer, .codebase-node-detail { margin-top: 20px; padding-top: 16px; border-top: 1px solid #d5e2dc; }
+.codebase-explorer .codebase-actions input, .codebase-explorer .codebase-actions select { padding: 10px 12px; border: 1px solid #b9ccc3; border-radius: 10px; background: #fff; color: #173c35; }
+.codebase-flow { height: 520px; width: 100%; border: 1px solid #c5d8ce; border-radius: 14px; overflow: hidden; background: #f8fbf8; }
+.codebase-node-detail { padding-bottom: 8px; }
+.codebase-intelligence .graph-node-label { overflow-wrap: anywhere; }
+
+.ollama-status { display: flex; align-items: center; gap: 10px; width: fit-content; margin: 14px 0; padding: 8px 12px; border: 1px solid #d5e2dc; border-radius: 999px; font-size: 13px; }
+.ollama-status small { color: #62736d; }
+.ollama-status .text-link { margin: 0; padding: 0; }
+.ollama-ready > span::before { content: "● "; color: #198754; }
+.ollama-model_missing > span::before, .ollama-unavailable > span::before { content: "● "; color: #bd5547; }

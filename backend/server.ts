@@ -15,12 +15,15 @@ import { prepareDocumentChunkStorage } from "./services/documentChunk.service.js
 import requirementRoutes from "./routes/requirement.routes.js";
 import ragRoutes from "./routes/rag.routes.js";
 
+import githubRoutes from "./routes/github.routes.js";
+
 const app = express();
 
 app.use(helmet());
-app.use(cors({ origin: env.FRONTEND_URL }));
+app.use(cors({ origin: env.FRONTEND_URL, credentials: true }));
 app.use(express.json({ limit: "1mb" }));
 
+app.use("/api/github", githubRoutes);
 app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/projects", projectRoutes);

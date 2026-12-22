@@ -1,3 +1,5 @@
+import { GitHubConnection, GitHubState } from "../models/GitHub.js";
+import { deleteCodebaseProjection } from "./github.service.js";
 import mongoose from "mongoose";
 import Project from "../models/Project.js";
 import ProjectMember from "../models/ProjectMember.js";
@@ -43,7 +45,7 @@ export async function createProject(userId: string, name: string, description?: 
 export async function completeProjectSetup(
   projectId: string,
   userId: string,
-  clarifications: Array<{ question: string; answer: string }>
+  clarifications: Array<{ key?: string | undefined; question: string; answer: string }>
 ) {
   const membership = await requireMembership(projectId, userId);
   if (membership.role !== "owner") throw new HttpError(403, "Only the project owner can finish setup");
@@ -88,6 +90,11 @@ export async function deleteProject(projectId: string, userId: string) {
   const membership = await requireMembership(projectId, userId);
   if (membership.role !== "owner") throw new HttpError(403, "Only the project owner can delete this project");
   const project = await Project.findById(projectId).select("graphProjectionRequested");
+  const connection = await GitHubConnection.findOne({ projectId });
+  if (connection?.analysis?.status === "running" || new Date(connection?.analysis?.traceLeaseUntil || 0) > new Date()) {
+    throw new HttpError(409, "Wait for codebase analysis or trace matching to finish");
+  }
+  if (connection?.analysis?.snapshot) await deleteCodebaseProjection(projectId);
   if (project?.graphProjectionRequested) await deleteProjectGraph(projectId);
   const documents = await DocumentModel.find({ projectId }).select("storageName");
   await Promise.all(documents.map((document) =>
@@ -97,6 +104,8 @@ export async function deleteProject(projectId: string, userId: string) {
   await DocumentChunk.deleteMany({ projectId });
   await Requirement.deleteMany({ projectId });
   await RequirementExtraction.deleteMany({ projectId });
+  await GitHubConnection.deleteMany({ projectId });
+  await GitHubState.deleteMany({ projectId });
   await ProjectMember.deleteMany({ projectId });
   await Project.findByIdAndDelete(projectId);
 }

@@ -58,7 +58,8 @@ Frontend source is JavaScript. React Flow renders the approved graph.
 
 - `app/main.py` — creates the FastAPI app and defines health, echo, document chunking, RAG question answering, and requirement extraction endpoints.
 - `app/schemas.py` — validates echo and structured requirement extraction/classification/quality data.
-- `app/gemini_client.py` — creates one shared Gemini client from `GEMINI_API_KEY`.
+- `app/gemini_client.py` — creates the Gemini client used by RAG answers.
+- `app/requirement_extraction.py` — calls the configured Ollama model for extraction, classification, quality and relationship assessment.
 - `app/requirement_extraction.py` — reuses parser output, cleaner, and chunker for extraction, classification, quality review, evidence validation, and proposed dependencies.
 - `tests/test_requirement_dependencies.py` — checks that only valid dependency suggestions are returned.
 - `app/embeddings/embedding_service.py` — lazily loads multilingual E5 and produces query/passage vectors with the correct task prefix.
@@ -80,3 +81,20 @@ The RAG question-answering path and requirement extraction path are separate. Mo
 - `API_CONTRACT.md` — lists the API routes available in this foundation.
 - `IMPLEMENTATION_PLAN.md` — explains what is complete and what remains for local setup.
 - `PROJECT_OVERVIEW.md` — describes the long-term product direction.
+
+## GitHub integration files
+
+- `backend/models/GitHub.ts` defines installation, connection and temporary state models.
+- `backend/services/github.service.ts` handles GitHub App access and project authorization.
+- `backend/routes/github.routes.ts` exposes the GitHub endpoints and callbacks.
+- `backend/scripts/github-app.ts` checks App access and supports trusted operator approval.
+- `backend/tests/github.integration.test.ts` checks state and authorization with an optional local MongoDB.
+- `frontend/src/components/CodebaseIntegration.js` renders the project connection and selector.
+- [GitHub integration](GITHUB_INTEGRATION.md) covers configuration and testing.
+
+## Codebase analysis files
+
+- `backend/services/codebase.service.ts` handles parsing, readiness, incremental graph updates and trace suggestions.
+- `backend/tests/codebase.test.ts` checks parsing, graph links and readiness.
+- `frontend/src/components/CodebaseIntelligence.js` displays status and the React Flow explorer.
+- `ai-services/app/main.py` exposes the authenticated E5 embeddings endpoint.

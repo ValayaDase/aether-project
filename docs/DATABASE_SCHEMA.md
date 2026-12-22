@@ -64,3 +64,11 @@ Original files are stored under `backend/uploads/documents/` for local developme
 ## Neo4j
 
 The optional Neo4j projection contains `AetherRequirement` nodes scoped by `projectId` and MongoDB requirement `id`. Directed `AETHER_LINK` relationships carry a `type` property. Sync replaces the project's projection with the current approved graph. MongoDB remains the source of truth. Project deletion removes a requested projection before deleting project data.
+
+## GitHub models
+
+- `GitHubInstallation` stores the Aether user reference, GitHub installation ID, account details, pending or active status and verification timestamp. Each verified installation belongs to one Aether user.
+- `GitHubConnection` stores one repository and branch mapping per project, the installation and connecting user references, repository metadata and sync timestamps.
+- `GitHubState` stores a hashed, browser-bound one-time state with a ten-minute expiry. MongoDB removes expired states through a TTL index.
+
+The GitHub connection also stores codebase analysis status, lease, commit, parsed facts, graph metadata and suggested trace links. Neo4j stores `AetherCode` nodes and structural relationships scoped by project. Inferred `RELATED_TO` edges connect approved `AetherRequirement` nodes to code nodes and include confidence and keyword evidence.

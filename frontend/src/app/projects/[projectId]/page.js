@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import Icon from "../../../components/Icon";
+import CodebaseIntegration from "../../../components/CodebaseIntegration";
 import { apiRequest, clearToken, getToken } from "../../../lib/api";
 
 function initials(name = "A") {
@@ -152,6 +153,7 @@ export default function ProjectPage() {
           <article className="workspace-card project-info-card"><p className="eyebrow">PROJECT OVERVIEW</p><h1>{project?.name || "Project"}</h1><p>{project?.description || "No project description added yet."}</p><div className="project-info-meta"><span className="status-pill">{project?.status || "active"}</span><span>Created {project?.createdAt ? new Date(project.createdAt).toLocaleDateString() : "Recently"}</span></div>{project?.clarifications?.length > 0 && <details className="clarification-summary"><summary>Project context answers</summary>{project.clarifications.map((item) => <p key={item.question}><strong>{item.question}</strong><br />{item.answer}</p>)}</details>}</article>
           <article className="workspace-card graph-placeholder"><p className="eyebrow">REQUIREMENT WORKSPACE</p><span className="graph-orbit"><Icon name="spark" size={28} /></span><h2>Requirement graph</h2><p>Review requirements, map dependencies, and explore approved relationships.</p><Link className="button-teal" href={`/projects/${projectId}/requirements`}>Open workspace</Link></article>
         </section>
+        <CodebaseIntegration projectId={projectId} />
         <section className="project-section workspace-columns" id="documents">
           <article className="workspace-card">
             <div className="card-heading"><div><h2>Add documents</h2><p>PDF, DOCX, TXT, or Markdown up to 10 MB</p></div><span className="feature-icon"><Icon name="upload" size={19} /></span></div>

@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Requirement from "../models/Requirement.js";
 import Project from "../models/Project.js";
+import { GitHubConnection } from "../models/GitHub.js";
 import neo4jDriver from "../config/neo4j.js";
 import { HttpError } from "../utils/http-error.js";
 import { approvedGraph, createsDependencyCycle, suggestLinks, validateRequirements, type RequirementLink } from "./requirement-validation.js";
@@ -148,6 +149,7 @@ export async function syncProjectGraph(projectId: string) {
         { projectId, edges: graph.edges }
       );
     });
+      await GitHubConnection.updateOne({ projectId, "analysis.traces": { $exists: true } }, { $set: { "analysis.traces": [] } });
     return { nodes: graph.nodes.length, edges: graph.edges.length };
   } catch {
     throw new HttpError(503, "Neo4j is unavailable. The approved graph remains available in Aether.");

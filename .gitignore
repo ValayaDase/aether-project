@@ -15,3 +15,6 @@ coverage/
 ai-services/.venv/
 ai-services/__pycache__/
 *.py[cod]
+
+*.pem
+secrets/
